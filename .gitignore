@@ -37,6 +37,12 @@ pnpm-debug.log*
 /uploads/
 *.log
 item_data/kream_output.errors.log
+.codex_tmp/
+
+# Local presentation artifacts
+*.pptx
+*.pptx.inspect.ndjson
+/ZIK00_개발_현황_보고서/
 
 # Operating system metadata
 .DS_Store

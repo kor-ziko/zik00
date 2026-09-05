@@ -86,22 +86,30 @@ REDIS_PASSWORD=
 
 확인 명령은 `redis-cli ping`이며 `PONG`이 반환되어야 한다. Refresh Token 원문은 HttpOnly 쿠키에만 저장한다. Redis는 Refresh Token 해시, Token Family, 사용 완료 토큰과 Access Token `jti` 블랙리스트를 TTL과 함께 관리한다.
 
-# 외부 상품 검색 설정
+# URL 상품 가져오기 설정
 
-상품 검색은 SerpApi Google Shopping 결과를 사용한다. 상품을 선택하면 원본 판매처의 JSON-LD와 메타데이터를 우선 읽고, 로컬 Ollama가 원본 페이지에서 확인되는 옵션·상세 설명·리뷰를 보완한다. 검색 결과는 24시간, 상품 상세과 허용된 이미지 주소는 7일 동안 Redis에 저장한다.
-
-SerpApi 무료 플랜을 보호하기 위해 Account API로 남은 호출량을 확인하며 기본적으로 마지막 10회는 사용하지 않고 남겨 둔다. 같은 검색어와 카테고리는 Redis 캐시가 유지되는 동안 다시 과금 호출하지 않는다.
+클라이언트는 키워드 상품 검색을 제공하지 않고 사용자가 입력한 상품 URL만 처리한다. 로컬 브라우저와 선택적인 Browserless·Bright Data로 해당 URL을 열고, JSON-LD와 메타데이터를 우선 읽은 뒤 로컬 Ollama가 옵션과 상세 설명을 보완한다. 상품 상세는 최신 1일·백업 90일 동안 Redis에 저장한다.
 
 ```properties
-PRODUCT_SEARCH_PROVIDER=serpapi
-SERPAPI_API_KEY={your}
-PRODUCT_SEARCH_CACHE_TTL=P1D
-PRODUCT_DETAIL_CACHE_TTL=P7D
-SERPAPI_QUOTA_RESERVE=10
+PRODUCT_DETAIL_CACHE_TTL=P1D
+PRODUCT_DETAIL_BACKUP_CACHE_TTL=P90D
 
 PRODUCT_AI_PROVIDER=ollama
 OLLAMA_BASE_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:7b
+PRODUCT_BROWSER_RENDERING_ENABLED=true
+
+# 로컬 브라우저가 페이지를 읽지 못할 때만 사용한다.
+BROWSERLESS_API_TOKEN=
+BROWSERLESS_BASE_URL=https://production-sfo.browserless.io/content
+BROWSERLESS_PROXY=residential
+BROWSERLESS_PROXY_COUNTRY=kr
+
+# Browserless까지 실패한 URL에만 사용하는 선택적 최종 접근 계층
+BRIGHT_DATA_API_KEY=
+BRIGHT_DATA_BASE_URL=https://api.brightdata.com/request
+BRIGHT_DATA_ZONE=web_unlocker1
+BRIGHT_DATA_COUNTRY=kr
 ```
 
 Ollama 모델 준비 명령은 `ollama pull qwen2.5:7b`이다.
@@ -119,7 +127,7 @@ SBPS_REQUEST_URL=
 
 # SBPS에서 계약 및 승인된 결제수단만 쉼표로 등록한다.
 # credit3d2=3D Secure 카드, paypay=PayPay, paypal=PayPal
-SBPS_PAYMENT_METHODS=credit3d2,paypay,paypal
+SBPS_PAYMENT_METHODS=credit3d2,paypay,rakutenv2,paypal
 
 # 외부에서 HTTPS로 접근 가능한 백엔드 주소. localhost는 사용할 수 없다.
 SBPS_CALLBACK_BASE_URL=https://api.example.com
