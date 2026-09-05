@@ -112,15 +112,20 @@ shop:
     inquiry-image-dir: ${SHOP_INQUIRY_IMAGE_DIR:uploads/inquiries_images}
     homepage-image-dir: ${SHOP_HOMEPAGE_IMAGE_DIR:uploads/homepage_images}
   product-discovery:
-    provider: ${PRODUCT_SEARCH_PROVIDER:disabled}
-    serpapi-key: ${SERPAPI_API_KEY:}
-    search-cache-ttl: ${PRODUCT_SEARCH_CACHE_TTL:P1D}
-    detail-cache-ttl: ${PRODUCT_DETAIL_CACHE_TTL:P7D}
-    quota-reserve: ${SERPAPI_QUOTA_RESERVE:10}
+    detail-cache-ttl: ${PRODUCT_DETAIL_CACHE_TTL:P1D}
+    detail-backup-cache-ttl: ${PRODUCT_DETAIL_BACKUP_CACHE_TTL:P90D}
     ai-provider: ${PRODUCT_AI_PROVIDER:disabled}
     ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
     ollama-model: ${OLLAMA_MODEL:qwen2.5:7b}
     browser-rendering-enabled: ${PRODUCT_BROWSER_RENDERING_ENABLED:true}
+    browserless-token: ${BROWSERLESS_API_TOKEN:}
+    browserless-base-url: ${BROWSERLESS_BASE_URL:https://production-sfo.browserless.io/content}
+    browserless-proxy: ${BROWSERLESS_PROXY:residential}
+    browserless-country: ${BROWSERLESS_PROXY_COUNTRY:kr}
+    bright-data-api-key: ${BRIGHT_DATA_API_KEY:}
+    bright-data-base-url: ${BRIGHT_DATA_BASE_URL:https://api.brightdata.com/request}
+    bright-data-zone: ${BRIGHT_DATA_ZONE:web_unlocker1}
+    bright-data-country: ${BRIGHT_DATA_COUNTRY:kr}
   payment:
     sbps:
       enabled: ${SBPS_ENABLED:false}
@@ -130,7 +135,7 @@ shop:
       request-url: ${SBPS_REQUEST_URL:}
       callback-base-url: ${SBPS_CALLBACK_BASE_URL:}
       client-base-url: ${SBPS_CLIENT_BASE_URL:http://localhost:5174}
-      payment-methods: ${SBPS_PAYMENT_METHODS:credit3d2,paypay,paypal}
+      payment-methods: ${SBPS_PAYMENT_METHODS:credit3d2,paypay,rakutenv2,paypal}
     japan:
       krw-to-jpy-rate: ${PAYMENT_KRW_TO_JPY_RATE:0}
       automatic-rate-markup: ${PAYMENT_AUTOMATIC_RATE_MARKUP:1.03}

@@ -109,7 +109,7 @@ function CartPage() {
         <header className="shopping-page-heading"><p>SHOPPING CART</p><h1>장바구니</h1><span>선택한 옵션과 수량을 확인한 뒤 주문을 진행하세요.</span></header>
         {error && <p className="shopping-page-error" role="alert">{error}<button type="button" onClick={() => setError('')}>닫기</button></p>}
         {!items ? <div className="information-loading" role="status">장바구니를 불러오는 중입니다.</div> : items.length === 0 ? (
-          <section className="shopping-empty"><ShoppingBag size={34} /><h2>장바구니가 비어 있습니다.</h2><p>상품 상세 페이지에서 옵션을 선택하고 장바구니에 담아보세요.</p><a href="/search">상품 둘러보기</a></section>
+          <section className="shopping-empty"><ShoppingBag size={34} /><h2>장바구니가 비어 있습니다.</h2><p>상품 URL을 입력해 상품을 확인하고 장바구니에 담아보세요.</p><a href="/">상품 URL 입력하기</a></section>
         ) : (
           <div className="cart-layout">
             <section className="cart-items-panel" aria-label="장바구니 상품">

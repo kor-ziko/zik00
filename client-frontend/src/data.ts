@@ -1,11 +1,3 @@
-export type Trend = 'up' | 'down' | 'same' | 'new';
-
-export type PopularKeyword = {
-  rank: number;
-  label: string;
-  trend: Trend;
-};
-
 export type HeroSlide = {
   eyebrow: string;
   title: string;
@@ -48,19 +40,6 @@ export type Product = {
   variants?: ProductVariant[];
   tags?: string[];
 };
-
-export const popularKeywords: PopularKeyword[] = [
-  { rank: 1, label: '선케어', trend: 'up' },
-  { rank: 2, label: '휴대용 선풍기', trend: 'up' },
-  { rank: 3, label: '보냉 텀블러', trend: 'new' },
-  { rank: 4, label: '장마 레인부츠', trend: 'up' },
-  { rank: 5, label: '메쉬 캡', trend: 'same' },
-  { rank: 6, label: '썸머 샌들', trend: 'up' },
-  { rank: 7, label: '워터프루프 메이크업', trend: 'new' },
-  { rank: 8, label: '쿨링 패치', trend: 'up' },
-  { rank: 9, label: '린넨 셔츠', trend: 'same' },
-  { rank: 10, label: '여름 이불', trend: 'down' },
-];
 
 export const heroSlides: HeroSlide[] = [
   {

@@ -27,7 +27,7 @@ public class SbPaymentProperties {
             @Value("${shop.payment.sbps.request-url:}") String requestUrl,
             @Value("${shop.payment.sbps.callback-base-url:}") String callbackBaseUrl,
             @Value("${shop.payment.sbps.client-base-url:http://localhost:5174}") String clientBaseUrl,
-            @Value("${shop.payment.sbps.payment-methods:credit3d2,paypay,paypal}") String paymentMethods
+            @Value("${shop.payment.sbps.payment-methods:credit3d2,paypay,rakutenv2,paypal}") String paymentMethods
     ) {
         this.enabled = enabled;
         this.merchantId = clean(merchantId);

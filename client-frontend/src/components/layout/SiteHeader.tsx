@@ -11,7 +11,6 @@ import { useAuthMemory } from '../../auth/AuthMemory';
 import { loginHref } from '../../auth/authNavigation';
 import { type Locale, useLocale } from '../../locale';
 import SearchBox from '../search/SearchBox';
-import CategoryMegaMenu from './CategoryMegaMenu';
 
 function Brand() {
   const { copy } = useLocale();
@@ -197,8 +196,6 @@ function SiteHeader() {
       </div>
 
       <div className="header-inner main-header-row">
-        <CategoryMegaMenu />
-
         <Brand />
         <SearchBox />
 

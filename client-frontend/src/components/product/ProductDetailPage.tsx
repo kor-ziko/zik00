@@ -156,6 +156,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('details');
   const [priceEstimate, setPriceEstimate] = useState<LandedPriceEstimate | null>(null);
   const [deliveryEstimate, setDeliveryEstimate] = useState<DeliveryEstimate | null>(null);
+  const priceRefreshAttempts = useRef(0);
 
   const product = localProduct ?? remoteProduct;
   const detail = product
@@ -220,7 +221,31 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
   useEffect(() => {
     setSelectedOptions({});
+    priceRefreshAttempts.current = 0;
   }, [productId]);
+
+  useEffect(() => {
+    if (localProduct || !remoteProduct || remoteProduct.price > 0 || priceRefreshAttempts.current >= 3) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      priceRefreshAttempts.current += 1;
+      getProductDetail(productId, controller.signal)
+        .then((value) => {
+          if (value) setRemoteProduct(value);
+        })
+        .catch((reason: unknown) => {
+          if (!(reason instanceof DOMException && reason.name === 'AbortError')) {
+            // The existing cached product remains visible while the background refresh continues.
+          }
+        });
+    }, 3_000);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [localProduct, productId, remoteProduct]);
 
   useEffect(() => {
     if (!product) return undefined;

@@ -102,7 +102,7 @@ function WishlistPage() {
               </div>
               {error && <p className="shopping-page-error" role="alert">{error}<button type="button" onClick={loadItems}>다시 시도</button></p>}
               {!items ? <div className="information-loading" role="status">찜 목록을 불러오는 중입니다.</div> : items.length === 0 ? (
-                <div className="shopping-empty"><Bookmark size={34} /><h2>아직 찜한 상품이 없습니다.</h2><p>관심 있는 상품의 책갈피 버튼을 눌러 저장해 보세요.</p><a href="/search">상품 둘러보기</a></div>
+                <div className="shopping-empty"><Bookmark size={34} /><h2>아직 찜한 상품이 없습니다.</h2><p>상품 URL을 입력한 뒤 관심 상품을 저장해 보세요.</p><a href="/">상품 URL 입력하기</a></div>
               ) : visibleItems.length === 0 ? (
                 <div className="shopping-empty compact"><Search size={30} /><h2>검색 결과가 없습니다.</h2><p>다른 상품명이나 브랜드로 검색해 보세요.</p></div>
               ) : (

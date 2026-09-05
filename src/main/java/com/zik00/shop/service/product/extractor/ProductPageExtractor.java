@@ -43,6 +43,7 @@ public class ProductPageExtractor {
     private final ProductImageSourceRegistry imageSourceRegistry;
     private final RenderedProductPageFetcher renderedPageFetcher;
     private final long defaultDomesticShippingFee;
+    private final ShoppingMallProductExtractor shoppingMallExtractor = new ShoppingMallProductExtractor();
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -73,6 +74,9 @@ public class ProductPageExtractor {
     public ProductDetailResponse extract(DiscoveredProduct product) {
         Optional<Document> renderedPage = renderedPageFetcher.fetch(product.sourceUrl());
         Optional<Document> page = renderedPage.or(() -> fetch(product.sourceUrl()));
+        ExtractedProductMetadata mall = page.map(document -> shoppingMallExtractor.extract(
+                        document, document.location().isBlank() ? product.sourceUrl() : document.location()))
+                .orElseGet(ExtractedProductMetadata::empty);
         ExtractedProductMetadata structured = page.map(this::structuredMetadata)
                 .orElseGet(ExtractedProductMetadata::empty);
         ExtractedProductMetadata embedded = page.map(this::embeddedMetadata)
@@ -83,7 +87,7 @@ public class ProductPageExtractor {
         RenderedOptionCatalog renderedOptions = page.map(this::renderedOptions)
                 .orElseGet(RenderedOptionCatalog::empty);
         if (renderedOptions.options().isEmpty()) {
-            long basePrice = firstPositive(structured.price(), embedded.price(), renderedOptions.price(), product.price());
+            long basePrice = firstPositive(mall.price(), structured.price(), embedded.price(), renderedOptions.price(), product.price());
             renderedOptions = page.map(document -> embeddedOptions(document, basePrice))
                     .orElseGet(RenderedOptionCatalog::empty);
             if (renderedOptions.options().isEmpty() && renderedPage.isPresent()) {
@@ -92,8 +96,8 @@ public class ProductPageExtractor {
                         .orElseGet(RenderedOptionCatalog::empty);
             }
         }
-        boolean needsAiOptionFallback = renderedOptions.options().isEmpty()
-                || (structured.price() == null && embedded.price() == null
+        boolean needsAiOptionFallback = renderedOptions.options().isEmpty() && mall.options().isEmpty()
+                || (mall.price() == null && structured.price() == null && embedded.price() == null
                 && renderedOptions.price() == null && product.price() <= 0)
                 || firstNonNegative(structured.domesticShippingFee(), embedded.domesticShippingFee(), pageShippingFee) == null;
         ExtractedProductMetadata ai = page
@@ -101,11 +105,11 @@ public class ProductPageExtractor {
                 .flatMap(document -> aiExtractor.extract(aiInput(document), product.name()))
                 .orElseGet(ExtractedProductMetadata::empty);
 
-        String name = first(structured.name(), embedded.name(), openGraph.name(), ai.name(), product.name());
-        String brand = first(structured.brand(), embedded.brand(), ai.brand(), product.brand(), "브랜드 정보 없음");
+        String name = first(mall.name(), structured.name(), embedded.name(), openGraph.name(), ai.name(), product.name());
+        String brand = first(mall.brand(), structured.brand(), embedded.brand(), ai.brand(), product.brand(), "브랜드 정보 없음");
         String description = first(structured.description(), embedded.description(), openGraph.description(), ai.description(), product.description());
-        long price = firstPositive(structured.price(), embedded.price(), renderedOptions.price(), product.price(), ai.price());
-        Long originalPrice = firstPositiveNullable(structured.originalPrice(), embedded.originalPrice(),
+        long price = firstPositive(mall.price(), renderedOptions.price(), structured.price(), embedded.price(), product.price(), ai.price());
+        Long originalPrice = firstPositiveNullable(mall.originalPrice(), structured.originalPrice(), embedded.originalPrice(),
                 renderedOptions.originalPrice(), product.originalPrice(), ai.originalPrice());
         String currency = first(structured.currency(), embedded.currency(), product.currency(), ai.currency(), "KRW");
         Long extractedShippingFee = firstNonNegative(
@@ -114,16 +118,16 @@ public class ProductPageExtractor {
         );
         boolean shippingFeeEstimated = extractedShippingFee == null;
         long shippingFee = shippingFeeEstimated ? defaultDomesticShippingFee : extractedShippingFee;
-        List<String> images = new ArrayList<>(mergedImages(structured, embedded, openGraph, ai));
+        List<String> images = new ArrayList<>(mergedImages(mall, structured, embedded, openGraph, ai));
         if (images.isEmpty() && product.imageUrl() != null && !product.imageUrl().isBlank()) images.add(product.imageUrl());
         images = normalizeImageUrls(images, product.sourceUrl());
         String thumbnail = images.isEmpty() ? product.imageUrl() : images.getFirst();
         List<ProductVariantResponse> variants = toVariants(
                 renderedOptions.variants().isEmpty() ? ai.variants() : renderedOptions.variants()
         );
-        List<ProductOptionResponse> options = toOptions(
-                renderedOptions.options().isEmpty() ? ai.options() : renderedOptions.options(), variants
-        );
+        List<ExtractedProductOption> extractedOptions = !renderedOptions.options().isEmpty()
+                ? renderedOptions.options() : (!mall.options().isEmpty() ? mall.options() : ai.options());
+        List<ProductOptionResponse> options = toOptions(extractedOptions, variants);
         if (options.isEmpty() && product.options() != null) {
             options = product.options().entrySet().stream()
                     .filter(entry -> entry.getKey() != null && !entry.getKey().isBlank()
@@ -228,7 +232,7 @@ public class ProductPageExtractor {
             if (response.statusCode() < 200 || response.statusCode() >= 300) return Optional.empty();
             try (InputStream body = response.body()) {
                 byte[] html = body.readNBytes(MAX_HTML_BYTES);
-                return Optional.of(Jsoup.parse(new ByteArrayInputStream(html), null, uri.toString()));
+                return Optional.of(Jsoup.parse(new ByteArrayInputStream(html), null, response.uri().toString()));
             }
         } catch (Exception exception) {
             log.info("원본 상품 페이지를 읽지 못해 검색 결과 정보를 사용합니다: {}", exception.getMessage());

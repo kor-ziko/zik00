@@ -10,10 +10,23 @@ import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 @Component
@@ -21,16 +34,62 @@ public class RenderedProductPageFetcher {
     private static final Logger log = LoggerFactory.getLogger(RenderedProductPageFetcher.class);
 
     private final boolean enabled;
+    private final String browserlessToken;
+    private final String browserlessBaseUrl;
+    private final String browserlessProxy;
+    private final String browserlessCountry;
+    private final String brightDataApiKey;
+    private final String brightDataBaseUrl;
+    private final String brightDataZone;
+    private final String brightDataCountry;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     public RenderedProductPageFetcher(
             @Value("${shop.product-discovery.browser-rendering-enabled:true}") boolean enabled
     ) {
+        this(enabled, "", "https://production-sfo.browserless.io/content", "residential", "kr",
+                "", "https://api.brightdata.com/request", "web_unlocker1", "kr");
+    }
+
+    @Autowired
+    public RenderedProductPageFetcher(
+            @Value("${shop.product-discovery.browser-rendering-enabled:true}") boolean enabled,
+            @Value("${shop.product-discovery.browserless-token:}") String browserlessToken,
+            @Value("${shop.product-discovery.browserless-base-url:https://production-sfo.browserless.io/content}") String browserlessBaseUrl,
+            @Value("${shop.product-discovery.browserless-proxy:residential}") String browserlessProxy,
+            @Value("${shop.product-discovery.browserless-country:kr}") String browserlessCountry,
+            @Value("${shop.product-discovery.bright-data-api-key:}") String brightDataApiKey,
+            @Value("${shop.product-discovery.bright-data-base-url:https://api.brightdata.com/request}") String brightDataBaseUrl,
+            @Value("${shop.product-discovery.bright-data-zone:web_unlocker1}") String brightDataZone,
+            @Value("${shop.product-discovery.bright-data-country:kr}") String brightDataCountry
+    ) {
         this.enabled = enabled;
+        this.browserlessToken = browserlessToken == null ? "" : browserlessToken.strip();
+        this.browserlessBaseUrl = browserlessBaseUrl == null ? "" : browserlessBaseUrl.strip();
+        this.browserlessProxy = browserlessProxy == null ? "" : browserlessProxy.strip();
+        this.browserlessCountry = browserlessCountry == null ? "" : browserlessCountry.strip();
+        this.brightDataApiKey = brightDataApiKey == null ? "" : brightDataApiKey.strip();
+        this.brightDataBaseUrl = brightDataBaseUrl == null ? "" : brightDataBaseUrl.strip();
+        this.brightDataZone = brightDataZone == null ? "" : brightDataZone.strip();
+        this.brightDataCountry = brightDataCountry == null ? "" : brightDataCountry.strip();
     }
 
     public synchronized Optional<Document> fetch(String sourceUrl) {
-        if (!enabled) return Optional.empty();
+        Optional<Document> local = enabled ? fetchLocally(sourceUrl) : Optional.empty();
+        if (local.isPresent() && !isBlockedPage(local.get())) return local;
+        Optional<Document> browserless = fetchBrowserlessContent(sourceUrl);
+        if (isUsable(browserless)) return browserless;
+        Optional<Document> unblocked = fetchBrowserlessUnblock(sourceUrl);
+        if (isUsable(unblocked)) return unblocked;
+        Optional<Document> brightData = fetchBrightData(sourceUrl);
+        if (isUsable(brightData)) return brightData;
+        return Optional.empty();
+    }
 
+    private Optional<Document> fetchLocally(String sourceUrl) {
         try (Playwright playwright = Playwright.create()) {
             BrowserType.LaunchOptions options = new BrowserType.LaunchOptions()
                     .setHeadless(true)
@@ -46,12 +105,136 @@ public class RenderedProductPageFetcher {
                         .setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
                 waitForProductContent(page);
                 annotateOptions(page);
-                return Optional.of(Jsoup.parse(page.content(), sourceUrl));
+                return Optional.of(Jsoup.parse(page.content(), page.url()));
             }
         } catch (PlaywrightException exception) {
             log.info("브라우저 상품 페이지 렌더링에 실패해 일반 HTML 요청을 사용합니다: {}", exception.getMessage());
             return Optional.empty();
         }
+    }
+
+    private Optional<Document> fetchBrowserlessContent(String sourceUrl) {
+        if (browserlessToken.isBlank() || browserlessBaseUrl.isBlank()) return Optional.empty();
+        try {
+            String separator = browserlessBaseUrl.contains("?") ? "&" : "?";
+            StringBuilder endpoint = new StringBuilder(browserlessBaseUrl)
+                    .append(separator).append("token=").append(encode(browserlessToken));
+            if (!browserlessProxy.isBlank()) endpoint.append("&proxy=").append(encode(browserlessProxy));
+            if (!browserlessCountry.isBlank()) endpoint.append("&proxyCountry=").append(encode(browserlessCountry));
+            String body = objectMapper.writeValueAsString(Map.of(
+                    "url", sourceUrl,
+                    "gotoOptions", Map.of("waitUntil", "domcontentloaded", "timeout", 45_000),
+                    "waitForTimeout", 2_000
+            ));
+            HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.toString()))
+                    .timeout(Duration.ofSeconds(55))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "text/html")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300 || response.body().isBlank()) {
+                log.info("원격 브라우저가 상품 페이지를 반환하지 못했습니다: status={}", response.statusCode());
+                return Optional.empty();
+            }
+            return Optional.of(Jsoup.parse(response.body(), sourceUrl));
+        } catch (Exception exception) {
+            log.info("원격 브라우저 상품 페이지 렌더링에 실패했습니다: {}", exception.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Document> fetchBrowserlessUnblock(String sourceUrl) {
+        if (browserlessToken.isBlank() || browserlessBaseUrl.isBlank()) return Optional.empty();
+        try {
+            String baseUrl = browserlessBaseUrl.replaceFirst("/content/?$", "/unblock");
+            String separator = baseUrl.contains("?") ? "&" : "?";
+            StringBuilder endpoint = new StringBuilder(baseUrl)
+                    .append(separator).append("token=").append(encode(browserlessToken));
+            if (!browserlessProxy.isBlank()) endpoint.append("&proxy=").append(encode(browserlessProxy));
+            if (!browserlessCountry.isBlank()) endpoint.append("&proxyCountry=").append(encode(browserlessCountry));
+            String body = objectMapper.writeValueAsString(Map.of(
+                    "url", sourceUrl,
+                    "content", true,
+                    "cookies", false,
+                    "screenshot", false,
+                    "browserWSEndpoint", false
+            ));
+            HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint.toString()))
+                    .timeout(Duration.ofSeconds(100))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300 || response.body().isBlank()) {
+                log.info("Browserless 차단 대응 요청이 실패했습니다: status={}", response.statusCode());
+                return Optional.empty();
+            }
+            String html = objectMapper.readTree(response.body()).path("content").asString();
+            return html.isBlank() ? Optional.empty() : Optional.of(Jsoup.parse(html, sourceUrl));
+        } catch (Exception exception) {
+            log.info("Browserless 차단 대응 요청에 실패했습니다: {}", exception.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private Optional<Document> fetchBrightData(String sourceUrl) {
+        if (brightDataApiKey.isBlank() || brightDataBaseUrl.isBlank() || brightDataZone.isBlank()) {
+            return Optional.empty();
+        }
+        try {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("zone", brightDataZone);
+            payload.put("url", sourceUrl);
+            payload.put("format", "raw");
+            if (!brightDataCountry.isBlank()) payload.put("country", brightDataCountry);
+            HttpRequest request = HttpRequest.newBuilder(URI.create(brightDataBaseUrl))
+                    .timeout(Duration.ofSeconds(150))
+                    .header("Authorization", "Bearer " + brightDataApiKey)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payload)))
+                    .build();
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300 || response.body().isBlank()) {
+                log.info("Bright Data 상품 페이지 요청이 실패했습니다: status={}", response.statusCode());
+                return Optional.empty();
+            }
+            String html = response.body();
+            if (response.headers().firstValue("content-type").orElse("").contains("application/json")) {
+                JsonNode root = objectMapper.readTree(response.body());
+                html = root.path("body").asString();
+            }
+            return html.isBlank() ? Optional.empty() : Optional.of(Jsoup.parse(html, sourceUrl));
+        } catch (Exception exception) {
+            log.info("Bright Data 상품 페이지 요청에 실패했습니다: {}", exception.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private boolean isUsable(Optional<Document> document) {
+        return document.isPresent() && !isBlockedPage(document.get());
+    }
+
+    private boolean isBlockedPage(Document document) {
+        if (document.selectFirst("script[type=application/ld+json], meta[property=og:image], [itemprop=price]") != null
+                && document.text().matches("(?s).*\\d[\\d,]*\\s*(?:원|KRW|JPY|USD|₩|¥|\\$).*")) {
+            return false;
+        }
+        String text = (document.title() + " " + document.body().text()).toLowerCase(Locale.ROOT);
+        if (text.length() > 4_000) text = text.substring(0, 4_000);
+        return text.contains("access denied") || text.contains("request blocked")
+                || text.contains("service unavailable") || text.contains("captcha")
+                || text.contains("forbidden") || text.contains("에러페이지")
+                || text.contains("시스템오류") || text.contains("시스템 오류")
+                || text.contains("접근이 거부") || text.contains("비정상적인 접근")
+                || text.contains("접속이 일시적으로 제한")
+                || text.contains("쇼핑 서비스 접속이 제한")
+                || text.contains("비정상적인 트래픽");
+    }
+
+    private String encode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     private void waitForProductContent(Page page) {
@@ -288,10 +471,41 @@ public class RenderedProductPageFetcher {
                   const variants = dependentVariants.length > 0
                     ? dependentVariants
                     : [...groups.values()].flatMap(values => [...values.values()]);
-                  const renderedPrice = Number(clean(
-                    document.querySelector('input#sellprc, input[name="sellprc"], input#bestAmt, input[name="sellUnitPrc"], [itemprop="price"]')?.value
-                    || document.querySelector('meta[itemprop="price"], meta[property="product:price:amount"]')?.content
-                  ).replaceAll(',', '')) || null;
+                  const priceElement = document.querySelector(
+                    'input#sellprc, input[name="sellprc"], input#bestAmt, input[name="sellUnitPrc"], '
+                    + '#item_price, #finalDscPrc, .price_real, .prod-sale-price .total-price, '
+                    + '[itemprop="price"], [data-price]'
+                  );
+                  const rawRenderedPrice = priceElement?.value
+                    || priceElement?.content
+                    || priceElement?.getAttribute('data-price')
+                    || priceElement?.textContent
+                    || document.querySelector('meta[itemprop="price"], meta[property="product:price:amount"]')?.content;
+                  const explicitPrice = Number(clean(rawRenderedPrice).replace(/[^0-9]/g, '')) || null;
+                  const pagePriceCandidates = [...document.querySelectorAll('strong, em, b, span, div')]
+                    .filter(visible)
+                    .map((element, index) => {
+                      const ownText = clean([...element.childNodes]
+                        .filter(node => node.nodeType === Node.TEXT_NODE)
+                        .map(node => node.textContent)
+                        .join(' '));
+                      const text = ownText || clean(element.textContent);
+                      const match = text.match(/(?:₩\s*)?([0-9][0-9,]{2,})\s*원/);
+                      if (!match) return null;
+                      const value = Number(match[1].replaceAll(',', ''));
+                      if (!value || value < 100 || value > 1_000_000_000) return null;
+                      const context = clean(`${element.id} ${element.className || ''} ${element.parentElement?.id || ''} ${element.parentElement?.className || ''}`).toLowerCase();
+                      const surrounding = clean(element.parentElement?.textContent).slice(0, 240);
+                      let score = 0;
+                      if (/price|amount|cost|sale|discount|coupon|total/.test(context)) score += 8;
+                      if (/prod-buy|purchase|order|상품가격|판매가격/.test(context + surrounding)) score += 5;
+                      if (/^(?:₩\s*)?[0-9][0-9,]{2,}\s*원$/.test(text)) score += 4;
+                      if (/배송|적립|캐시|월|한도|보증|쿠폰 적용 시/.test(surrounding)) score -= 8;
+                      return { value, score, index };
+                    })
+                    .filter(Boolean)
+                    .sort((left, right) => right.score - left.score || left.index - right.index);
+                  const renderedPrice = explicitPrice || pagePriceCandidates[0]?.value || null;
                   document.getElementById('zik00-rendered-options')?.remove();
                   const marker = document.createElement('script');
                   marker.id = 'zik00-rendered-options';

@@ -23,13 +23,8 @@ type LocaleCopy = {
     placeholder: string;
     submit: string;
     clear: string;
-    scopes: [string, string, string];
-    recent: string;
-    clearAll: string;
-    noRecent: string;
-    popular: string;
-    updatedAt: string;
-    live: string;
+    invalidUrl: string;
+    failed: string;
   };
   hero: {
     ariaLabel: string;
@@ -43,7 +38,6 @@ type LocaleCopy = {
   products: {
     eyebrow: string;
     title: string;
-    all: string;
     shipping: string;
     favorite: string;
   };
@@ -76,17 +70,12 @@ const copies: Record<Locale, LocaleCopy> = {
       navigation: ['홈', '서비스 소개', '리뷰', '고객센터', '공지사항'],
     },
     search: {
-      label: '상품 검색',
-      placeholder: '상품명 또는 URL을 검색해보세요',
-      submit: '검색',
-      clear: '검색어 지우기',
-      scopes: ['전체', '제목', '제목 + 내용'],
-      recent: '최근 검색어',
-      clearAll: '전체 삭제',
-      noRecent: '최근 검색어가 없습니다.',
-      popular: '인기 검색어',
-      updatedAt: '오늘 오후 2시 업데이트',
-      live: '실시간',
+      label: '상품 URL 입력',
+      placeholder: '구매할 상품의 URL을 입력해 주세요',
+      submit: '상품 확인',
+      clear: 'URL 지우기',
+      invalidUrl: 'http 또는 https 상품 URL을 입력해 주세요.',
+      failed: '상품 정보를 가져오지 못했습니다.',
     },
     hero: {
       ariaLabel: '주요 기획전',
@@ -105,7 +94,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: '비용을 한눈에', body: '예상 금액 미리 확인' },
       { title: '진행 상황 확인', body: '주문부터 배송까지' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: '이번 여름 한국에서 뜨는 상품', all: '전체 보기', shipping: '예상 국제배송비 결제 시 반영', favorite: '찜하기' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: '이번 여름 한국에서 뜨는 상품', shipping: '예상 국제배송비 결제 시 반영', favorite: '찜하기' },
     quick: ['현지 배송조회', '출고 일정', '예상비용 계산', '1:1 문의'],
     footer: {
       about: '회사소개',
@@ -133,17 +122,12 @@ const copies: Record<Locale, LocaleCopy> = {
       navigation: ['ホーム', 'サービス紹介', 'レビュー', 'カスタマーサポート', 'お知らせ'],
     },
     search: {
-      label: '商品検索',
-      placeholder: '商品名またはURLを検索してください',
-      submit: '検索',
-      clear: '検索ワードを削除',
-      scopes: ['すべて', 'タイトル', 'タイトル + 内容'],
-      recent: '最近の検索',
-      clearAll: 'すべて削除',
-      noRecent: '最近の検索はありません。',
-      popular: '人気検索ワード',
-      updatedAt: '本日午後2時更新',
-      live: 'リアルタイム',
+      label: '商品URL入力',
+      placeholder: '購入する商品のURLを入力してください',
+      submit: '商品を確認',
+      clear: 'URLを削除',
+      invalidUrl: 'httpまたはhttpsの商品URLを入力してください。',
+      failed: '商品情報を取得できませんでした。',
     },
     hero: {
       ariaLabel: 'メインキャンペーン',
@@ -162,7 +146,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: '費用をひと目で', body: '予想金額を事前確認' },
       { title: '進行状況を確認', body: '注文から配送まで' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'この夏、韓国で話題の商品', all: 'すべて見る', shipping: '国際配送料は別途', favorite: 'お気に入りに追加' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'この夏、韓国で話題の商品', shipping: '国際配送料は別途', favorite: 'お気に入りに追加' },
     quick: ['韓国内配送照会', '出庫スケジュール', '予想費用を計算', '1:1 お問い合わせ'],
     footer: {
       about: '会社紹介',
@@ -190,17 +174,12 @@ const copies: Record<Locale, LocaleCopy> = {
       navigation: ['Home', 'Our service', 'Reviews', 'Support', 'Notices'],
     },
     search: {
-      label: 'Product search',
-      placeholder: 'Search by product name or URL',
-      submit: 'Search',
-      clear: 'Clear search',
-      scopes: ['All', 'Title', 'Title + description'],
-      recent: 'Recent searches',
-      clearAll: 'Clear all',
-      noRecent: 'No recent searches.',
-      popular: 'Popular searches',
-      updatedAt: 'Updated today at 2 PM',
-      live: 'Live',
+      label: 'Product URL',
+      placeholder: 'Enter the URL of the product you want to buy',
+      submit: 'Check product',
+      clear: 'Clear URL',
+      invalidUrl: 'Enter an http or https product URL.',
+      failed: 'Could not retrieve product information.',
     },
     hero: {
       ariaLabel: 'Featured collections',
@@ -219,7 +198,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: 'Costs at a glance', body: 'Check estimates in advance' },
       { title: 'Track every step', body: 'From order to delivery' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'Trending in Korea this summer', all: 'View all', shipping: 'International shipping calculated separately', favorite: 'Add to wishlist' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'Trending in Korea this summer', shipping: 'International shipping calculated separately', favorite: 'Add to wishlist' },
     quick: ['Local delivery tracking', 'Dispatch schedule', 'Estimate costs', '1:1 support'],
     footer: {
       about: 'About us',

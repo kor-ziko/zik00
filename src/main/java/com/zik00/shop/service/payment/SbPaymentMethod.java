@@ -6,6 +6,7 @@ import java.util.Optional;
 public enum SbPaymentMethod {
     CREDIT_CARD("credit3d2", "신용·체크카드", "Visa, Mastercard, JCB 등"),
     PAYPAY("paypay", "PayPay", "PayPay 앱 또는 계정으로 결제"),
+    RAKUTEN_PAY("rakutenv2", "라쿠텐페이", "라쿠텐 계정과 포인트로 결제"),
     PAYPAL("paypal", "PayPal", "PayPal 계정으로 결제");
 
     private final String code;

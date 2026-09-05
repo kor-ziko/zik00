@@ -111,9 +111,18 @@ export async function resolveProductUrl(url: string) {
     headers: { Accept: 'application/json' },
   });
   if (!response.ok) {
-    throw new Error(response.status === 400
-      ? '올바른 상품 URL을 입력해 주세요.'
-      : '이 URL에서는 상품 정보를 가져오지 못했습니다.');
+    const contentType = response.headers.get('content-type') || '';
+    const error = contentType.includes('json')
+      ? await response.json().catch(() => ({})) as { detail?: string; message?: string; messages?: string[] }
+      : {};
+    throw new Error(
+      error.messages?.find(Boolean)
+      || error.detail
+      || error.message
+      || (response.status === 400
+        ? '올바른 상품 URL을 입력해 주세요.'
+        : '이 URL에서는 상품 정보를 가져오지 못했습니다.'),
+    );
   }
   return response.json() as Promise<{ productId: string }>;
 }

@@ -1,4 +1,3 @@
-import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right.js';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark.js';
 import { useEffect, useState } from 'react';
 import { addWishlist, getWishlist, removeWishlist, ShoppingAuthRequiredError } from '../../api/shopping';
@@ -80,7 +79,6 @@ function ProductSection() {
           <span>{copy.products.eyebrow}</span>
           <h2>{copy.products.title}</h2>
         </div>
-        <a href="/search">{copy.products.all} <ChevronRight size={16} /></a>
       </div>
 
       <div className="product-grid">

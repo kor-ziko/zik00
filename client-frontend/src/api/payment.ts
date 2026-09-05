@@ -14,7 +14,7 @@ export type PaymentItem = {
 };
 
 export type PaymentMethod = {
-  code: 'credit3d2' | 'paypay' | 'paypal';
+  code: 'credit3d2' | 'paypay' | 'rakutenv2' | 'paypal';
   label: string;
   description: string;
 };
@@ -22,6 +22,7 @@ export type PaymentMethod = {
 export const defaultPaymentMethods: PaymentMethod[] = [
   { code: 'credit3d2', label: '신용·체크카드', description: 'Visa, Mastercard, JCB 등' },
   { code: 'paypay', label: 'PayPay', description: 'PayPay 앱 또는 계정으로 결제' },
+  { code: 'rakutenv2', label: '라쿠텐페이', description: '라쿠텐 계정과 포인트로 결제' },
   { code: 'paypal', label: 'PayPal', description: 'PayPal 계정으로 결제' },
 ];
 

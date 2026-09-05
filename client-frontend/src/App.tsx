@@ -16,7 +16,6 @@ const RegistrationTermsPage = lazy(() => import('./components/auth/RegistrationT
 const MypagePage = lazy(() => import('./components/mypage/MypagePage'));
 const OAuthCallbackPage = lazy(() => import('./components/auth/OAuthCallbackPage'));
 const ProductDetailPage = lazy(() => import('./components/product/ProductDetailPage'));
-const SearchResultsPage = lazy(() => import('./components/search/SearchResultsPage'));
 const ServiceIntroPage = lazy(() => import('./components/service_intro/ServiceIntroPage'));
 const NoticePage = lazy(() => import('./components/notice/NoticePage'));
 const ReviewPage = lazy(() => import('./components/review/ReviewPage'));
@@ -71,9 +70,6 @@ function App() {
   const productMatch = path.match(/^\/products\/([A-Za-z0-9_-]+)$/);
   if (productMatch) {
     return <Suspense fallback={<PageLoader />}><ProductDetailPage productId={productMatch[1]} /></Suspense>;
-  }
-  if (path === '/search') {
-    return <Suspense fallback={<PageLoader />}><SearchResultsPage /></Suspense>;
   }
   if (path === '/service-intro') {
     return <Suspense fallback={<PageLoader />}><ServiceIntroPage /></Suspense>;

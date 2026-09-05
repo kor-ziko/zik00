@@ -18,8 +18,7 @@ npm run dev
 App
 ├── SiteHeader
 │   ├── 회원 메뉴
-│   ├── 카테고리 버튼
-│   ├── SearchBox
+│   ├── 상품 URL 입력
 │   └── 마이페이지·찜·장바구니
 ├── HeroCarousel
 ├── ServiceStrip
@@ -37,15 +36,11 @@ App
 - 오른쪽 빠른 메뉴는 스크롤 중에도 화면 오른쪽에 고정한다.
 - 상품 이미지는 동일한 비율을 유지해 상품명이 바뀌어도 레이아웃이 흔들리지 않게 한다.
 
-## 검색 상태
+## 상품 URL 가져오기
 
-검색창에 포커스가 들어오면 최근 검색어와 인기 검색어를 표시한다.
-
-- 최근 검색어는 브라우저 `localStorage`에 최대 8개 저장한다.
-- 같은 검색어를 다시 입력하면 중복을 제거하고 맨 앞으로 이동한다.
-- 개별 삭제와 전체 삭제를 지원한다.
-- 인기 검색어는 현재 `src/data.ts`의 목업 데이터다.
-- `Escape` 키 또는 검색 영역 바깥 클릭으로 패널을 닫는다.
+헤더 입력창에는 상품을 판매하는 페이지의 `http` 또는 `https` URL만 입력한다.
+URL 확인에 성공하면 가져온 상품의 상세 페이지로 이동한다. 상품명 키워드 검색과
+최근·인기 검색어 기능은 제공하지 않는다.
 
 ## API 연결 지점
 
@@ -53,10 +48,9 @@ App
 
 | 기능 | 현재 | 예정 API |
 |---|---|---|
-| 인기 검색어 | `popularKeywords` | `GET /api/search/popular` |
 | 메인 배너 | `heroSlides` | `GET /api/banners?placement=MAIN` |
 | 여름 추천 상품 | `products` | `GET /api/products?theme=SUMMER` |
-| 상품 검색 | 최근 검색어만 저장 | `GET /api/products/search?keyword=` |
+| 상품 URL 가져오기 | 백엔드 연동 | `POST /api/products/url/resolve` |
 | 찜하기 | 화면 버튼만 존재 | `POST /api/wishlist/{productId}` |
 
 ## 주요 파일
@@ -67,7 +61,6 @@ src/
 │   ├── home/
 │   ├── layout/
 │   └── search/
-├── hooks/useRecentSearches.ts
 ├── data.ts
 ├── App.tsx
 └── styles.css

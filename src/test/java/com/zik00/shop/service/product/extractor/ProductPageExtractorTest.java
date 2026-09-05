@@ -41,7 +41,7 @@ class ProductPageExtractorTest {
                 pageFetcher
         );
         DiscoveredProduct product = new DiscoveredProduct(
-                "TEST-1", "TEST-1", null, "운동화", "신발", "브랜드", 50_000,
+                "TEST-1", "운동화", "신발", "브랜드", 50_000,
                 null, "KRW", "https://example.com/product", "", null, 0,
                 "TEST", "", Map.of()
         );
