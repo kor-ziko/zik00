@@ -4,7 +4,7 @@ const AUTH_EXPIRED_EVENT = 'admin-auth-expired';
 export type MemberListItem = {
   id: number; name: string; nickname: string | null; loginId: string | null; email: string | null;
   phone: string | null; status: string; completedOrderCount: number; rewardPoint: number;
-  depositBalance: number; joinedDate: string | null;
+  joinedDate: string | null;
 };
 
 export type WithdrawnMember = {
@@ -18,16 +18,6 @@ export type RewardPointHistory = {
   balanceAfter: number; reason: string; createdAt: string;
 };
 
-export type DepositRequestItem = {
-  id: number; memberId: number; memberName: string; loginId: string; amount: number; depositorName: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED'; adminMemo: string | null; requestedAt: string; processedAt: string | null;
-};
-
-export type DepositHistory = {
-  id: number; memberId: number; memberName: string; loginId: string; transactionType: string;
-  amount: number; balanceAfter: number; description: string; createdAt: string;
-};
-
 const base = '/api/admin/member-management';
 export const memberManagementApi = {
   members: () => request<MemberListItem[]>(`${base}/members`),
@@ -37,10 +27,6 @@ export const memberManagementApi = {
   pointHistories: () => request<RewardPointHistory[]>(`${base}/reward-points/histories`),
   adjustPoint: (memberId: number, amount: number, reason: string) =>
     request<RewardPointHistory>(`${base}/reward-points/adjustments`, json('POST', { memberId, amount, reason })),
-  depositRequests: () => request<DepositRequestItem[]>(`${base}/deposit-requests`),
-  approveDeposit: (id: number, memo: string) => request<DepositRequestItem>(`${base}/deposit-requests/${id}/approve`, json('POST', { memo })),
-  rejectDeposit: (id: number, memo: string) => request<DepositRequestItem>(`${base}/deposit-requests/${id}/reject`, json('POST', { memo })),
-  depositHistories: () => request<DepositHistory[]>(`${base}/deposit-histories`),
 };
 
 function json(method: string, body: unknown): RequestInit {

@@ -13,6 +13,8 @@ public class PurchaseResponse {
     private final int paymentAmount;
     private final String orderStatus;
     private final LocalDate orderedDate;
+    private final String imageUrl;
+    private final String trackingNumber;
 
     private PurchaseResponse(
             String orderNumber,
@@ -20,7 +22,9 @@ public class PurchaseResponse {
             int quantity,
             int paymentAmount,
             String orderStatus,
-            LocalDate orderedDate
+            LocalDate orderedDate,
+            String imageUrl,
+            String trackingNumber
     ) {
         this.orderNumber = orderNumber;
         this.productName = productName;
@@ -28,16 +32,18 @@ public class PurchaseResponse {
         this.paymentAmount = paymentAmount;
         this.orderStatus = orderStatus;
         this.orderedDate = orderedDate;
+        this.imageUrl = imageUrl;
+        this.trackingNumber = trackingNumber;
     }
 
-    public static PurchaseResponse from(Purchase purchase) {
+    public static PurchaseResponse from(Purchase purchase, String imageUrl, String trackingNumber) {
         return new PurchaseResponse(
                 purchase.getOrderNumber(),
                 purchase.getProductName(),
                 purchase.getQuantity(),
                 purchase.getPaymentAmount(),
                 purchase.getOrderStatus(),
-                purchase.getOrderedDate()
+                purchase.getOrderedDate(), imageUrl, trackingNumber
         );
     }
 }

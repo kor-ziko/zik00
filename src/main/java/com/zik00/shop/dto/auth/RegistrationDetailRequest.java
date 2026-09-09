@@ -63,4 +63,7 @@ public class RegistrationDetailRequest {
     )
     private String mobilePhone;
 
+    @Size(max = 36, message = "추천인 아이디는 36자 이하로 입력해주세요.")
+    private String referrerId;
+
 }

@@ -2,7 +2,6 @@ import { type FormEvent, useEffect, useState } from 'react';
 import Bell from 'lucide-react/dist/esm/icons/bell.js';
 import CircleAlert from 'lucide-react/dist/esm/icons/circle-alert.js';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right.js';
-import CircleDollarSign from 'lucide-react/dist/esm/icons/circle-dollar-sign.js';
 import CreditCard from 'lucide-react/dist/esm/icons/credit-card.js';
 import Gift from 'lucide-react/dist/esm/icons/gift.js';
 import HelpCircle from 'lucide-react/dist/esm/icons/help-circle.js';
@@ -18,7 +17,6 @@ import Search from 'lucide-react/dist/esm/icons/search.js';
 import Trash2 from 'lucide-react/dist/esm/icons/trash-2.js';
 import Truck from 'lucide-react/dist/esm/icons/truck.js';
 import UserRound from 'lucide-react/dist/esm/icons/user-round.js';
-import WalletCards from 'lucide-react/dist/esm/icons/wallet-cards.js';
 import X from 'lucide-react/dist/esm/icons/x.js';
 import {
   type AddressUpdatePayload, type Coupon, type Dashboard, type DeliveryAddress,
@@ -28,6 +26,7 @@ import {
   updateMypageProfile, withdrawMypageAccount,
 } from '../../api/mypage';
 import { fetchAuthenticated, logout, searchJapaneseAddress } from '../../api/auth';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
 import SiteFooter from '../layout/SiteFooter';
 import SiteHeader from '../layout/SiteHeader';
 
@@ -37,7 +36,6 @@ const menuItems: Array<{ section: MypageSection; label: string; description: str
   { section: 'deliveries', label: '배송조회', description: '배송 진행 상태', icon: Truck },
   { section: 'inquiries', label: '1:1 문의내역', description: '문의와 답변 확인', icon: MessageCircleQuestion },
   { section: 'coupons', label: '쿠폰함', description: '보유 쿠폰과 기간', icon: Gift },
-  { section: 'deposits', label: '예치금 관리', description: '잔액과 적립 포인트', icon: WalletCards },
   { section: 'profile', label: '회원정보수정', description: '연락처와 배송지', icon: UserRound },
 ];
 
@@ -47,7 +45,6 @@ function currentSection(): MypageSection {
 }
 
 const won = new Intl.NumberFormat('ko-KR');
-const money = (value: number) => `${won.format(value)}원`;
 const date = (value?: string) => value ? value.replaceAll('-', '.') : '-';
 
 function EmptyState({ children }: { children: string }) {
@@ -85,19 +82,22 @@ function AuthenticatedImage({ src, alt }: { src: string; alt: string }) {
 }
 
 function OrderList({ orders }: { orders: Purchase[] }) {
+  const { format: formatDisplayPrice } = useDisplayCurrency();
   if (!orders.length) return <EmptyState>아직 구매내역이 없습니다.</EmptyState>;
   return <div className="mypage-order-list">{orders.map((order) => (
-    <article className="mypage-order" key={`${order.orderNumber}-${order.productName}`}>
-      <div className="order-date"><span>{date(order.orderedDate)}</span><small>{order.orderNumber}</small></div>
-      <div className="order-product-mark"><PackageCheck size={26} /></div>
-      <div className="order-product-copy"><strong>{order.productName}</strong><span>수량 {order.quantity}개</span></div>
-      <strong className="order-price">{money(order.paymentAmount)}</strong>
+    <article className={`mypage-order${order.imageUrl ? ' has-image' : ''}`} key={`${order.orderNumber}-${order.productName}`}>
+      <div className="order-date"><span>{date(order.orderedDate)}</span></div>
+      {order.imageUrl && <img className="order-product-image" src={order.imageUrl} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />}
+      <div className="order-product-copy"><strong>{order.productName}</strong><span>수량 {order.quantity}개</span>{order.trackingNumber && <span>운송장 번호 {order.trackingNumber}</span>}</div>
+      <strong className="order-price">{formatDisplayPrice(order.paymentAmount, 'JPY') ?? '환율 계산 중'}</strong>
       <span className="order-status">{order.orderStatus || '주문접수'}</span>
     </article>
   ))}</div>;
 }
 
 function CouponList({ coupons }: { coupons: Coupon[] }) {
+  const { format: formatDisplayPrice } = useDisplayCurrency();
+  const money = (value: number) => formatDisplayPrice(value, 'KRW') ?? '환율 계산 중';
   if (!coupons.length) return <EmptyState>사용할 수 있는 쿠폰이 없습니다.</EmptyState>;
   return <div className="mypage-coupon-grid">{coupons.map((coupon, index) => (
     <article className={`mypage-coupon ${coupon.used ? 'used' : ''}`} key={`${coupon.couponName}-${index}`}>
@@ -184,7 +184,8 @@ function ProfileEditor({ profile, onSaved }: { profile: MypageProfile; onSaved: 
     setSaving(true);
     setMessage('');
     try {
-      await updateMypageProfile(form);
+      const { referralId: _, ...payload } = form;
+      await updateMypageProfile(payload);
       await onSaved();
       setEditing(false);
       setMessage('회원정보가 수정되었습니다.');
@@ -206,7 +207,7 @@ function ProfileEditor({ profile, onSaved }: { profile: MypageProfile; onSaved: 
       <label className="profile-email-field"><span>이메일</span><input required type="email" maxLength={255} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
       <label className="profile-checkbox-field"><input type="checkbox" checked={form.alarmConsent} onChange={(event) => setForm({ ...form, alarmConsent: event.target.checked })} /><span>이벤트 및 알림 수신 동의</span></label>
       <div className="profile-form-actions"><button type="button" onClick={() => setEditing(false)}>취소</button><button type="submit" disabled={saving}>{saving ? '저장 중' : '저장'}</button></div>
-    </form> : <dl><div><dt>이름</dt><dd>{profile.name}</dd></div><div><dt>닉네임</dt><dd>{profile.nickname}</dd></div><div><dt>일반전화</dt><dd>{profile.telephone}</dd></div><div><dt>휴대전화</dt><dd>{profile.mobilePhone}</dd></div><div><dt>이메일</dt><dd>{profile.email}</dd></div><div><dt>알림 수신</dt><dd>{profile.alarmConsent ? '동의' : '미동의'}</dd></div></dl>}
+    </form> : <dl><div><dt>이름</dt><dd>{profile.name}</dd></div><div><dt>닉네임</dt><dd>{profile.nickname}</dd></div><div><dt>추천인 아이디</dt><dd>{profile.referralId}</dd></div><div><dt>일반전화</dt><dd>{profile.telephone}</dd></div><div><dt>휴대전화</dt><dd>{profile.mobilePhone}</dd></div><div><dt>이메일</dt><dd>{profile.email}</dd></div><div><dt>알림 수신</dt><dd>{profile.alarmConsent ? '동의' : '미동의'}</dd></div></dl>}
   </section>;
 }
 
@@ -339,8 +340,6 @@ function MypagePage() {
           setSectionData(dashboardResult.recentOrders);
         } else if (section === 'coupons') {
           setSectionData(dashboardResult.coupons);
-        } else if (section === 'deposits') {
-          setSectionData(dashboardResult.summary);
         } else {
           setSectionData(pageResult);
         }
@@ -382,12 +381,7 @@ function MypagePage() {
         <div className="mypage-summary-grid">{cards.map(([label, value, unit, href, Icon]) => (
           <a href={href} className="mypage-summary-card" key={label}><span><Icon size={22} /></span><div><small>{label}</small><strong>{won.format(value)}<em>{unit}</em></strong></div><ChevronRight size={18} /></a>
         ))}</div>
-        <div className="mypage-balance-strip">
-          <div><CircleDollarSign size={22} /><span>예치금</span><strong>{money(dashboard.summary.depositBalance)}</strong></div>
-          <i />
-          <div><CreditCard size={22} /><span>적립 포인트</span><strong>{won.format(dashboard.summary.rewardPoint)}P</strong></div>
-          <a href="/mypage/deposits">자세히 보기 <ChevronRight size={16} /></a>
-        </div>
+        <div className="mypage-balance-strip"><div><CreditCard size={22} /><span>적립 포인트</span><strong>{won.format(dashboard.summary.rewardPoint)}P</strong></div></div>
         <section className="mypage-content-panel"><header><div><span>RECENT ORDERS</span><h2>최근 구매내역</h2></div><a href="/mypage/orders">전체보기 <ChevronRight size={16} /></a></header><OrderList orders={dashboard.recentOrders.slice(0, 3)} /></section>
       </>;
     }
@@ -397,7 +391,6 @@ function MypagePage() {
       return <section className="mypage-content-panel"><div className="delivery-guide"><Truck size={25} /><div><strong>배송 진행 상황</strong><p>주문 상품의 현재 처리 상태를 확인할 수 있습니다.</p></div></div><OrderList orders={orders} /></section>;
     }
     if (section === 'coupons') return <CouponList coupons={(sectionData ?? []) as Coupon[]} />;
-    if (section === 'deposits') return <div className="mypage-wallet-grid"><article><span><WalletCards size={24} /> 현재 예치금</span><strong>{money(dashboard.summary.depositBalance)}</strong><p>상품 결제 시 현금처럼 사용할 수 있습니다.</p></article><article><span><Gift size={24} /> 적립 포인트</span><strong>{won.format(dashboard.summary.rewardPoint)}P</strong><p>구매 및 이벤트 참여로 적립됩니다.</p></article></div>;
     if (section === 'inquiries') {
       const threads = (sectionData ?? []) as InquiryThread[];
       return <InquirySection threads={threads} onCreated={async () => setSectionData(await getMypageSection('inquiries'))} />;

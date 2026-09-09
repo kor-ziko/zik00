@@ -24,6 +24,7 @@ const CartPage = lazy(() => import('./components/cart/CartPage'));
 const PrecautionPage = lazy(() => import('./components/precaution/PrecautionPage'));
 const CheckoutPage = lazy(() => import('./components/payment/CheckoutPage'));
 const PaymentCompletePage = lazy(() => import('./components/payment/PaymentCompletePage'));
+const PurchaseAgencyApplyPage = lazy(() => import('./components/purchase_agency/PurchaseAgencyApplyPage'));
 
 const mypagePaths = new Set([
   '/mypage',
@@ -32,7 +33,6 @@ const mypagePaths = new Set([
   '/mypage/deliveries',
   '/mypage/inquiries',
   '/mypage/coupons',
-  '/mypage/deposits',
   '/mypage/profile',
 ]);
 const featuredProductPath = `/products/${kreamFeaturedProduct.slug}`;
@@ -91,6 +91,9 @@ function App() {
   }
   if (path === '/precautions') {
     return <Suspense fallback={<PageLoader />}><PrecautionPage /></Suspense>;
+  }
+  if (path === '/purchase-agency/apply') {
+    return <Suspense fallback={<PageLoader />}><PurchaseAgencyApplyPage /></Suspense>;
   }
   const noticeMatch = path.match(/^\/notices\/(\d+)$/);
   if (path === '/notices' || noticeMatch) {

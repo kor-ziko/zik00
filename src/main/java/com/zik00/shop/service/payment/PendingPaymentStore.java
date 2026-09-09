@@ -59,20 +59,19 @@ public class PendingPaymentStore {
             long productAmount,
             long domesticShippingFee,
             long agencyFee,
-            long estimatedShippingFee,
-            long estimatedDuty,
-            long estimatedConsumptionTax,
-            long estimatedImportCharges,
-            boolean customsFinalizationRequired
+            long estimatedShippingFee
     ) {}
 
     public record PendingItem(
             long cartItemId,
             String productId,
             String productName,
+            String imageUrl,
             long unitPrice,
             int quantity,
             long subtotal,
-            Map<String, String> selectedOptions
+            Map<String, String> selectedOptions,
+            int estimatedPackedWeightGrams,
+            long chargedShippingFeeJpy
     ) {}
 }

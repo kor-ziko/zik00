@@ -68,4 +68,11 @@ public class Purchase {
     public long getPurchaseId() {
         return purchaseId == null ? 0L : purchaseId;
     }
+
+    public void changeOrderStatus(String orderStatus) {
+        if (orderStatus == null || orderStatus.isBlank()) {
+            throw new IllegalArgumentException("주문 상태를 선택해 주세요.");
+        }
+        this.orderStatus = orderStatus.trim();
+    }
 }

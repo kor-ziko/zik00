@@ -64,9 +64,8 @@ public class SettingEntryService {
                 required(fields, "bankName", "은행명");
                 required(fields, "accountNumber", "계좌번호");
                 required(fields, "accountHolder", "예금주");
-                String usage = required(fields, "usage", "사용 구분");
-                if (!Set.of("DEPOSIT", "ORDER", "ALL").contains(usage)) throw bad("사용 구분이 올바르지 않습니다.");
             }
+            case "REFERRAL_REWARD" -> nonNegative(fields, "rewardPoint", "추천 보상 포인트", 1_000_000d);
             case "MEMBER_GRADE" -> {
                 nonNegative(fields, "minimumPurchaseAmount", "승급 기준 누적 구매금액", null);
                 nonNegative(fields, "pointRate", "포인트 적립률", 100d);

@@ -48,7 +48,7 @@ public class MemberListService {
         return new MemberListResponse(
                 user.getMemberId(), encryptionService.decrypt(user.getName()), user.getNickname(), user.getLoginId(),
                 encryptionService.decrypt(user.getEmail()), hasText(mobile) ? mobile : telephone, user.getMemberStatus(),
-                user.getCompletedOrderCount(), user.getRewardPoint(), user.getDepositBalance(), user.getJoinedDate()
+                user.getCompletedOrderCount(), user.getRewardPoint(), user.getJoinedDate()
         );
     }
 

@@ -1,6 +1,8 @@
 package com.zik00.shop.service.auth;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Map;
 
 import com.zik00.shop.domain.DeliveryAddress;
 import com.zik00.shop.domain.User;
@@ -8,10 +10,16 @@ import com.zik00.shop.dto.auth.RegistrationDetailRequest;
 import com.zik00.shop.dto.mypage.JapanPostalCodeResponse;
 import com.zik00.shop.repository.DeliveryAddressRepository;
 import com.zik00.shop.repository.UserRepository;
+import com.zik00.admin.domain.member_management.reward_point.RewardPointHistory;
+import com.zik00.admin.domain.settings_management.common.SettingEntry;
+import com.zik00.admin.repository.member_management.reward_point.RewardPointHistoryRepository;
+import com.zik00.admin.repository.settings_management.common.SettingEntryRepository;
 import com.zik00.shop.service.JapanPostalCodeSearchService;
 import com.zik00.shop.util.PhoneNumberFormatter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @Transactional(readOnly = true)
@@ -20,17 +28,26 @@ public class RegistrationService {
     private final UserRepository userRepository;
     private final DeliveryAddressRepository deliveryAddressRepository;
     private final JapanPostalCodeSearchService postalCodeSearchService;
+    private final SettingEntryRepository settingRepository;
+    private final RewardPointHistoryRepository pointHistoryRepository;
+    private final ObjectMapper objectMapper;
 
     public RegistrationService(
             AuthenticatedUserService authenticatedUserService,
             UserRepository userRepository,
             DeliveryAddressRepository deliveryAddressRepository,
-            JapanPostalCodeSearchService postalCodeSearchService
+            JapanPostalCodeSearchService postalCodeSearchService,
+            SettingEntryRepository settingRepository,
+            RewardPointHistoryRepository pointHistoryRepository,
+            ObjectMapper objectMapper
     ) {
         this.authenticatedUserService = authenticatedUserService;
         this.userRepository = userRepository;
         this.deliveryAddressRepository = deliveryAddressRepository;
         this.postalCodeSearchService = postalCodeSearchService;
+        this.settingRepository = settingRepository;
+        this.pointHistoryRepository = pointHistoryRepository;
+        this.objectMapper = objectMapper;
     }
 
     public boolean isCurrentUserRegistrationComplete() {
@@ -56,7 +73,8 @@ public class RegistrationService {
                 mobilePhone,
                 selectedAddress.getZipCode(),
                 selectedAddress.getProvince(),
-                joinAddress(selectedAddress.getDetailAddress(), request.getDetailAddress())
+                joinAddress(selectedAddress.getDetailAddress(), request.getDetailAddress()),
+                verifyReferrer(request.getReferrerId())
         );
     }
 
@@ -67,7 +85,9 @@ public class RegistrationService {
     ) {
         OAuthProfile oauthAccount = acceptedRegistration.account();
         String loginId = oauthAccount.loginId();
-        User user = userRepository.findByLoginId(loginId)
+        Optional<User> existingMember = userRepository.findByLoginId(loginId);
+        boolean newMember = existingMember.isEmpty();
+        User user = existingMember
                 .orElseGet(() -> User.createOAuthUser(
                         loginId,
                         oauthAccount.email()
@@ -95,6 +115,9 @@ public class RegistrationService {
             user.changeMemberStatus("ACTIVE");
         }
         user = userRepository.save(user);
+        if (newMember && !detail.referrerId().isEmpty()) {
+            rewardReferrer(detail.referrerId());
+        }
 
         if (rejoining && hasDeliveryAddress) {
             DeliveryAddress primaryAddress = deliveryAddresses.getFirst();
@@ -141,6 +164,44 @@ public class RegistrationService {
         return value == null ? "" : value.trim();
     }
 
+    private String verifyReferrer(String referrerId) {
+        String normalized = normalize(referrerId);
+        if (normalized.isEmpty()) return "";
+        User referrer = userRepository.findByAccessId(normalized)
+                .orElseThrow(() -> new IllegalArgumentException("추천인 아이디를 확인해주세요."));
+        if (!"ACTIVE".equals(referrer.getMemberStatus())) {
+            throw new IllegalArgumentException("활성 회원만 추천인으로 등록할 수 있습니다.");
+        }
+        return normalized;
+    }
+
+    private void rewardReferrer(String referrerId) {
+        int reward = referralReward();
+        if (reward <= 0) return;
+        User referrer = userRepository.findByAccessId(referrerId)
+                .orElseThrow(() -> new IllegalArgumentException("추천인 아이디를 확인해주세요."));
+        referrer.adjustRewardPoint(reward);
+        pointHistoryRepository.save(new RewardPointHistory(
+                referrer.getMemberId(), reward, referrer.getRewardPoint(), "회원 추천 보상"
+        ));
+    }
+
+    private int referralReward() {
+        return settingRepository.findByTypeOrderByDisplayOrderAscIdAsc("REFERRAL_REWARD").stream()
+                .filter(SettingEntry::isActive)
+                .findFirst()
+                .map(setting -> {
+                    try {
+                        Map<?, ?> fields = objectMapper.readValue(setting.getFieldData(), Map.class);
+                        Object value = fields.get("rewardPoint");
+                        return Integer.parseInt(value == null ? "0" : String.valueOf(value));
+                    } catch (JacksonException | NumberFormatException exception) {
+                        return 0;
+                    }
+                })
+                .orElse(0);
+    }
+
     public record PreparedRegistration(
             String nameKanji,
             String nameKatakana,
@@ -151,7 +212,8 @@ public class RegistrationService {
             String mobilePhone,
             String zipCode,
             String province,
-            String detailAddress
+            String detailAddress,
+            String referrerId
     ) {
     }
 }

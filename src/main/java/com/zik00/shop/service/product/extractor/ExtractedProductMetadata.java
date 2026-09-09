@@ -10,12 +10,13 @@ public record ExtractedProductMetadata(
         Long originalPrice,
         String currency,
         Long domesticShippingFee,
+        Integer weightGrams,
         String image,
         List<String> images,
         List<ExtractedProductOption> options,
         List<ExtractedProductVariant> variants
 ) {
     public static ExtractedProductMetadata empty() {
-        return new ExtractedProductMetadata("", "", "", null, null, "", null, "", List.of(), List.of(), List.of());
+        return new ExtractedProductMetadata("", "", "", null, null, "", null, null, "", List.of(), List.of(), List.of());
     }
 }

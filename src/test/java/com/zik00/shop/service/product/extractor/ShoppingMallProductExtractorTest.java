@@ -51,6 +51,18 @@ class ShoppingMallProductExtractorTest {
     }
 
     @Test
+    void ignoresNaverLayoutTextThatOnlyLooksLikeABrandField() {
+        var naver = Jsoup.parse("""
+                <meta property="og:title" content="네이버 상품">
+                <meta property="product:price:amount" content="129000">
+                <meta property="og:image" content="https://image.example/naver.jpg">
+                <div class="brandStoreLayout">로그인 내정보 알림 전체상품 상품정보 리뷰 판매자정보 추천상품</div>
+                """, "https://brand.naver.com/store/products/1");
+
+        assertThat(extractor.extract(naver, naver.baseUri()).brand()).isBlank();
+    }
+
+    @Test
     void extractsPricesFromCoupangAndNaverEmbeddedState() {
         var coupang = Jsoup.parse("""
                 <meta property="og:title" content="쿠팡 내장 데이터 상품">

@@ -12,6 +12,7 @@ public record LandedPriceEstimateRequest(
         @PositiveOrZero long unitPrice,
         @NotBlank @Size(max = 10) String currency,
         @Min(1) @Max(10) int quantity,
-        @PositiveOrZero long localDistributionFee
+        @PositiveOrZero long localDistributionFee,
+        @PositiveOrZero @Max(30_000) Integer productWeightGrams
 ) {
 }

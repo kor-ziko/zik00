@@ -14,16 +14,16 @@ export type PaymentItem = {
 };
 
 export type PaymentMethod = {
-  code: 'credit3d2' | 'paypay' | 'rakutenv2' | 'paypal';
+  code: 'P000' | 'P001' | 'P198' | 'P354';
   label: string;
   description: string;
 };
 
 export const defaultPaymentMethods: PaymentMethod[] = [
-  { code: 'credit3d2', label: '신용·체크카드', description: 'Visa, Mastercard, JCB 등' },
-  { code: 'paypay', label: 'PayPay', description: 'PayPay 앱 또는 계정으로 결제' },
-  { code: 'rakutenv2', label: '라쿠텐페이', description: '라쿠텐 계정과 포인트로 결제' },
-  { code: 'paypal', label: 'PayPal', description: 'PayPal 계정으로 결제' },
+  { code: 'P000', label: '신용·체크카드', description: 'Visa, Mastercard, JCB 등' },
+  { code: 'P354', label: 'PayPay', description: 'PayPay 앱 또는 계정으로 결제' },
+  { code: 'P001', label: 'PayPal', description: 'PayPal 계정으로 결제' },
+  { code: 'P198', label: 'Apple Pay', description: 'Apple Pay로 결제' },
 ];
 
 export type PaymentPrepareResponse = {
@@ -32,7 +32,8 @@ export type PaymentPrepareResponse = {
   totalAmount: number;
   currency: 'KRW' | 'JPY';
   paymentEnabled: boolean;
-  paymentProvider: 'SBPS';
+  testSimulationEnabled: boolean;
+  paymentProvider: 'EXIMBAY';
   paymentMethods: PaymentMethod[];
   productAmount: number;
   domesticShippingFee: number;
@@ -40,10 +41,6 @@ export type PaymentPrepareResponse = {
   estimatedShippingFee: number;
   estimatedShippingMin: number;
   estimatedShippingMax: number;
-  estimatedDuty: number;
-  estimatedConsumptionTax: number;
-  estimatedImportCharges: number;
-  customsFinalizationRequired: boolean;
   deliveryAddress: {
     id: number;
     addressName: string;
@@ -110,9 +107,12 @@ export async function preparePayment(cartItemIds: number[], deliveryAddressId: n
 }
 
 export type PaymentStartResponse = {
-  requestUrl: string;
-  fields: Record<string, string>;
+  sdkUrl: string;
+  request: Record<string, unknown>;
 };
 
 export const startPayment = (paymentId: string, paymentMethod: string) =>
   postJson<PaymentStartResponse>('/api/payment/start', { paymentId, paymentMethod });
+
+export const simulatePaymentResult = (paymentId: string, result: 'success' | 'failure') =>
+  postJson<{ redirectUrl: string }>('/api/payment/test-result', { paymentId, result });

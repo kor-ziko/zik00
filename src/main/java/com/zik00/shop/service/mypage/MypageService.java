@@ -15,6 +15,7 @@ import com.zik00.shop.domain.Inquiry;
 import com.zik00.shop.domain.InquiryComment;
 import com.zik00.shop.domain.InquiryImage;
 import com.zik00.shop.domain.Purchase;
+import com.zik00.shop.domain.PurchaseFulfillment;
 import com.zik00.shop.domain.User;
 import com.zik00.shop.dto.mypage.AddressCreateRequest;
 import com.zik00.shop.dto.mypage.CouponResponse;
@@ -38,6 +39,7 @@ import com.zik00.shop.repository.InquiryCommentRepository;
 import com.zik00.shop.repository.InquiryImageRepository;
 import com.zik00.shop.repository.InquiryRepository;
 import com.zik00.shop.repository.PurchaseRepository;
+import com.zik00.shop.repository.PurchaseFulfillmentRepository;
 import com.zik00.shop.service.auth.AuthenticatedUserService;
 import com.zik00.shop.util.PhoneNumberFormatter;
 import com.zik00.shop.util.mypage.InquiryImagePaths;
@@ -63,6 +65,7 @@ public class MypageService {
     private final DeliveryAddressRepository deliveryAddressRepository;
     private final CouponRepository couponRepository;
     private final PurchaseRepository purchaseRepository;
+    private final PurchaseFulfillmentRepository purchaseFulfillmentRepository;
     private final InquiryRepository inquiryRepository;
     private final InquiryCommentRepository inquiryCommentRepository;
     private final InquiryCommentImageRepository inquiryCommentImageRepository;
@@ -74,6 +77,7 @@ public class MypageService {
             DeliveryAddressRepository deliveryAddressRepository,
             CouponRepository couponRepository,
             PurchaseRepository purchaseRepository,
+            PurchaseFulfillmentRepository purchaseFulfillmentRepository,
             InquiryRepository inquiryRepository,
             InquiryCommentRepository inquiryCommentRepository,
             InquiryCommentImageRepository inquiryCommentImageRepository,
@@ -84,6 +88,7 @@ public class MypageService {
         this.deliveryAddressRepository = deliveryAddressRepository;
         this.couponRepository = couponRepository;
         this.purchaseRepository = purchaseRepository;
+        this.purchaseFulfillmentRepository = purchaseFulfillmentRepository;
         this.inquiryRepository = inquiryRepository;
         this.inquiryCommentRepository = inquiryCommentRepository;
         this.inquiryCommentImageRepository = inquiryCommentImageRepository;
@@ -99,7 +104,6 @@ public class MypageService {
                 toInt(purchaseRepository.countUserOrdersByStatus(memberId, DELIVERY)),
                 toInt(inquiryRepository.countUserInquiries(memberId)),
                 toInt(couponRepository.countUserCoupons(memberId)),
-                user.getDepositBalance(),
                 user.getRewardPoint(),
                 user.getNickname()
         );
@@ -115,13 +119,10 @@ public class MypageService {
                 countOrdersByStatus(purchaseEntities, DELIVERY),
                 toInt(inquiryRepository.countUserInquiries(memberId)),
                 couponEntities.size(),
-                user.getDepositBalance(),
                 user.getRewardPoint(),
                 user.getNickname()
         );
-        List<PurchaseResponse> purchases = purchaseEntities.stream()
-                .map(PurchaseResponse::from)
-                .toList();
+        List<PurchaseResponse> purchases = purchaseResponses(purchaseEntities);
         List<CouponResponse> coupons = couponEntities.stream()
                 .map(CouponResponse::from)
                 .toList();
@@ -238,10 +239,22 @@ public class MypageService {
 
     public List<PurchaseResponse> getPurchases() {
         User user = findCurrentUser();
-        return purchaseRepository.findUserPurchases(user.getMemberId())
-                .stream()
-                .map(PurchaseResponse::from)
-                .toList();
+        return purchaseResponses(purchaseRepository.findUserPurchases(user.getMemberId()));
+    }
+
+    private List<PurchaseResponse> purchaseResponses(List<Purchase> purchases) {
+        if (purchases.isEmpty()) return List.of();
+        Map<Long, PurchaseFulfillment> fulfillments = purchaseFulfillmentRepository.findByPurchaseIdIn(
+                purchases.stream().map(Purchase::getPurchaseId).toList()
+        ).stream().collect(Collectors.toMap(PurchaseFulfillment::getPurchaseId, fulfillment -> fulfillment));
+        return purchases.stream().map(purchase -> {
+            PurchaseFulfillment fulfillment = fulfillments.get(purchase.getPurchaseId());
+            return PurchaseResponse.from(
+                    purchase,
+                    fulfillment == null ? null : fulfillment.getImageUrl(),
+                    fulfillment == null ? null : fulfillment.getTrackingNumber()
+            );
+        }).toList();
     }
 
     public List<InquiryThread> getInquiryThreads() {

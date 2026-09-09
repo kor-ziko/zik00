@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.Locale;
+import java.util.Arrays;
 import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -13,16 +14,22 @@ import org.springframework.stereotype.Component;
 public class WebClientOrigins {
     private final String clientBaseUrl;
     private final List<String> allowedOrigins;
+    private final List<String> allowedOriginPatterns;
 
     public WebClientOrigins(
             @Value("${shop.frontend.base-url:http://localhost:5174}") String clientBaseUrl,
-            @Value("${shop.admin.base-url:http://127.0.0.1:5173}") String adminBaseUrl
+            @Value("${shop.admin.base-url:http://127.0.0.1:5173}") String adminBaseUrl,
+            @Value("${shop.web.allowed-origin-patterns:}") String allowedOriginPatterns
     ) {
         this.clientBaseUrl = normalize(clientBaseUrl);
         String normalizedAdminBaseUrl = normalize(adminBaseUrl);
         this.allowedOrigins = Stream.of(this.clientBaseUrl, normalizedAdminBaseUrl)
                 .flatMap(origin -> Stream.of(origin, loopbackAlias(origin)))
                 .distinct()
+                .toList();
+        this.allowedOriginPatterns = Arrays.stream(allowedOriginPatterns.split(","))
+                .map(String::strip)
+                .filter(value -> !value.isBlank())
                 .toList();
     }
 
@@ -32,6 +39,10 @@ public class WebClientOrigins {
 
     public List<String> allowedOrigins() {
         return allowedOrigins;
+    }
+
+    public List<String> allowedOriginPatterns() {
+        return allowedOriginPatterns;
     }
 
     private static String loopbackAlias(String origin) {

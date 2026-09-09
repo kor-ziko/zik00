@@ -1,0 +1,13 @@
+tunnel: YOUR_TUNNEL_ID
+credentials-file: C:\Users\YOUR_WINDOWS_USER\.cloudflared\YOUR_TUNNEL_ID.json
+
+ingress:
+  - hostname: shop.example.com
+    service: http://localhost:5174
+    originRequest:
+      httpHostHeader: localhost
+  - hostname: admin.example.com
+    service: http://127.0.0.1:5173
+    originRequest:
+      httpHostHeader: localhost
+  - service: http_status:404

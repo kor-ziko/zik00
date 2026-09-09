@@ -25,6 +25,7 @@ export type RegistrationDetailPayload = {
   detailAddress: string;
   telephone: string;
   mobilePhone: string;
+  referrerId: string;
 };
 
 type CsrfResponse = { headerName: string; token: string };

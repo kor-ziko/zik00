@@ -2,7 +2,6 @@ import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
 import Globe2 from 'lucide-react/dist/esm/icons/globe-2.js';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark.js';
 import ShoppingBag from 'lucide-react/dist/esm/icons/shopping-bag.js';
-import Truck from 'lucide-react/dist/esm/icons/truck.js';
 import UserRound from 'lucide-react/dist/esm/icons/user-round.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type AuthSession, getAuthSession, logout } from '../../api/auth';
@@ -209,10 +208,6 @@ function SiteHeader() {
           </a>
         </nav>
 
-        <a className="agency-cta" href="#agency">
-          <Truck size={27} aria-hidden="true" />
-          <span><small>{copy.header.agencyEyebrow}</small>{copy.header.agency}</span>
-        </a>
       </div>
 
       <nav className="category-nav header-inner" aria-label="메인 메뉴">

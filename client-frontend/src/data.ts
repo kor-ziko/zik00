@@ -34,6 +34,7 @@ export type Product = {
   currency?: 'JPY' | 'KRW';
   domesticShippingFee?: number;
   domesticShippingFeeEstimated?: boolean;
+  weightGrams?: number | null;
   rating?: number | null;
   reviewCount?: number;
   options?: ProductOption[];

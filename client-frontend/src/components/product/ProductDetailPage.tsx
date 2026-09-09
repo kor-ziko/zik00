@@ -14,6 +14,7 @@ import { getDeliveryEstimate, getLandedPriceEstimate, getProductDetail, type Del
 import { addCartItem, addWishlist, getWishlistStatus, removeWishlist, ShoppingAuthRequiredError } from '../../api/shopping';
 import { loginHref } from '../../auth/authNavigation';
 import { products, type Product } from '../../data';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
 import SiteFooter from '../layout/SiteFooter';
 import SiteHeader from '../layout/SiteHeader';
 
@@ -81,7 +82,7 @@ const detailCopy: Record<string, DetailCopy> = {
   },
 };
 
-function formatPrice(price: number, currency: Product['currency']) {
+function formatSourcePrice(price: number, currency: 'KRW' | 'JPY') {
   return `${currency === 'KRW' ? '₩' : '¥'}${price.toLocaleString()}`;
 }
 
@@ -142,6 +143,8 @@ function ProductGallery({ product }: { product: Product }) {
 }
 
 function ProductDetailPage({ productId }: ProductDetailPageProps) {
+  const { format: formatDisplayPrice } = useDisplayCurrency();
+  const displayPrice = (value: number, currency: 'KRW' | 'JPY') => formatDisplayPrice(value, currency) ?? '환율 계산 중';
   const localProduct = products.find((item) => (item.slug ?? String(item.id)) === productId || String(item.id) === productId);
   const [remoteProduct, setRemoteProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(!localProduct);
@@ -279,6 +282,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
       currency: product.currency ?? 'KRW',
       quantity,
       localDistributionFee,
+      productWeightGrams: product.weightGrams,
     }, controller.signal).then(setPriceEstimate).catch((reason: unknown) => {
       if (!(reason instanceof DOMException && reason.name === 'AbortError')) setPriceEstimate(null);
     });
@@ -301,8 +305,8 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
   const displayedProductSubtotal = priceEstimate?.convertedProductPrice ?? productSubtotal;
   const displayedUnitPrice = Math.ceil(displayedProductSubtotal / quantity);
-  const sourceCurrency: Product['currency'] = product?.currency ?? 'KRW';
-  const displayedCurrency: Product['currency'] = priceEstimate ? 'JPY' : sourceCurrency;
+  const sourceCurrency: 'KRW' | 'JPY' = product?.currency ?? 'KRW';
+  const displayedCurrency: 'KRW' | 'JPY' = priceEstimate ? 'JPY' : sourceCurrency;
   const displayedOriginalPrice = product?.originalPrice
     ? sourceCurrency === 'KRW'
       ? priceEstimate ? Math.ceil(product.originalPrice * priceEstimate.operatingExchangeRate) : null
@@ -426,11 +430,11 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
             </div>
 
             <div className="detail-price">
-              {displayedOriginalPrice !== null && <p><del>{formatPrice(displayedOriginalPrice, 'JPY')}</del></p>}
+              {displayedOriginalPrice !== null && <p><del>{displayPrice(displayedOriginalPrice, 'JPY')}</del></p>}
               <div>
                 {discount > 0 && <strong>{discount}%</strong>}
-                <b>{sourceCurrency === 'KRW' && !priceEstimate ? '엔화 환산 중' : formatPrice(displayedUnitPrice, displayedCurrency)}</b>
-                {sourceCurrency === 'KRW' && <small className="detail-source-price">({formatPrice(effectivePrice, 'KRW')})</small>}
+                <b>{sourceCurrency === 'KRW' && !priceEstimate ? '환율 계산 중' : displayPrice(displayedUnitPrice, displayedCurrency)}</b>
+                {sourceCurrency === 'KRW' && <small className="detail-source-price">({formatSourcePrice(effectivePrice, 'KRW')})</small>}
               </div>
             </div>
 
@@ -502,7 +506,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                   <span>{quantity}</span>
                   <button type="button" onClick={() => setQuantity((value) => Math.min(10, value + 1))} aria-label="수량 늘리기"><Plus size={14} /></button>
                 </div>
-                <b>{formatPrice(displayedProductSubtotal, displayedCurrency)}</b>
+                <b>{displayPrice(displayedProductSubtotal, displayedCurrency)}</b>
               </div>
             )}
 
@@ -514,47 +518,37 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
               <dl className="purchase-price-breakdown">
                 <div>
                   <dt>한국 상품 가격</dt>
-                  <dd>{formatPrice(productSubtotal, sourceCurrency)}</dd>
+                  <dd>{formatSourcePrice(productSubtotal, sourceCurrency)}</dd>
                 </div>
                 {priceEstimate && sourceCurrency === 'KRW' && <div>
                   <dt><i aria-hidden="true">↳</i> 운영환율 환산 상품가</dt>
-                  <dd>{formatPrice(priceEstimate.convertedProductPrice, 'JPY')}</dd>
+                  <dd>{displayPrice(priceEstimate.convertedProductPrice, 'JPY')}</dd>
                 </div>}
                 <div>
                   <dt><i aria-hidden="true">+</i> 국내 배송비</dt>
-                  <dd>{priceEstimate ? formatPrice(priceEstimate.convertedLocalDistributionFee, 'JPY') : formatPrice(localDistributionFee, sourceCurrency)}</dd>
+                  <dd>{priceEstimate ? displayPrice(priceEstimate.convertedLocalDistributionFee, 'JPY') : displayPrice(localDistributionFee, sourceCurrency)}</dd>
                 </div>
                 {priceEstimate && <div>
                   <dt><i aria-hidden="true">+</i> 구매대행 수수료</dt>
-                  <dd>{formatPrice(priceEstimate.agencyFee, 'JPY')}</dd>
+                  <dd>{displayPrice(priceEstimate.agencyFee, 'JPY')}</dd>
                 </div>}
                 <div>
-                  <dt><i aria-hidden="true">+</i> 예상 국제배송비 <small>(관부가세 미포함)</small></dt>
+                  <dt><i aria-hidden="true">+</i> 예상 국제배송비</dt>
                   <dd className="is-unconfirmed">{priceEstimate
-                    ? `${formatPrice(priceEstimate.estimatedInternationalShippingFee, 'JPY')} 결제 반영 (${formatPrice(priceEstimate.estimatedInternationalShippingMin, 'JPY')}~${formatPrice(priceEstimate.estimatedInternationalShippingMax, 'JPY')})`
+                    ? `${displayPrice(priceEstimate.estimatedInternationalShippingFee, 'JPY')} 결제 반영 (${displayPrice(priceEstimate.estimatedInternationalShippingMin, 'JPY')}~${displayPrice(priceEstimate.estimatedInternationalShippingMax, 'JPY')})`
                     : '계산 중'}</dd>
                 </div>
               </dl>
               <small className="price-source-note">{product.domesticShippingFeeEstimated || product.domesticShippingFee === undefined ? '국내 배송비: 원본 페이지에서 확인하지 못해 기본 예상값 적용' : '국내 배송비: 원본 상품 페이지 정보 반영'}</small>
               <div className="purchase-total-heading">
                 <span>지금 결제 예정</span>
-                <strong>{formatPrice(priceEstimate?.payableNow ?? productSubtotal, priceEstimate ? 'JPY' : sourceCurrency)}</strong>
+                <strong>{displayPrice(priceEstimate?.payableNow ?? productSubtotal, priceEstimate ? 'JPY' : sourceCurrency)}</strong>
               </div>
               {priceEstimate && <div className="customs-estimate">
-                <div className="customs-estimate-heading"><strong>통관 시 추가 예상</strong><span>{priceEstimate.customsStatus === 'EXEMPT_ESTIMATE' ? '면세 예상' : ['ESTIMATED', 'GENERAL_TARIFF_ESTIMATED'].includes(priceEstimate.customsStatus) ? '예상액' : '통관 시 확정'}</span></div>
-                <dl>
-                  <div><dt>예상 관세</dt><dd>{priceEstimate.estimatedDuty === null ? 'HS 코드 확인 필요' : formatPrice(priceEstimate.estimatedDuty, 'JPY')}</dd></div>
-                  <div><dt>예상 일본 소비세</dt><dd>{priceEstimate.estimatedConsumptionTax === null ? '통관 시 확정' : formatPrice(priceEstimate.estimatedConsumptionTax, 'JPY')}</dd></div>
-                  <div><dt>예상 관부가세 합계</dt><dd>{priceEstimate.estimatedImportCharges === null ? '통관 시 확정' : formatPrice(priceEstimate.estimatedImportCharges, 'JPY')}</dd></div>
-                </dl>
-                <small>{priceEstimate.estimatedImportCharges === null
-                  ? '관부가세는 현재 결제 예정 금액에 포함되지 않았으며 통관 정보 확정 후 추가 정산됩니다.'
-                  : '위 예상 관부가세는 현재 결제 예정 금액에 포함되어 있습니다.'}</small>
-                {priceEstimate.estimatedTotalCostMin !== null && priceEstimate.estimatedTotalCostMax !== null && <p><span>배송비 포함 총 예상 비용</span><strong>{formatPrice(priceEstimate.estimatedTotalCostMin, 'JPY')} ~ {formatPrice(priceEstimate.estimatedTotalCostMax, 'JPY')}</strong></p>}
-                <small>예상 중량 {(priceEstimate.estimatedWeightMinGrams / 1000).toFixed(1)}~{(priceEstimate.estimatedWeightMaxGrams / 1000).toFixed(1)}kg · {priceEstimate.internationalShippingStatus}</small>
+                <div className="customs-estimate-heading"><strong>배송비 안내</strong><span>예상액</span></div>
+                {priceEstimate.estimatedTotalCostMin !== null && priceEstimate.estimatedTotalCostMax !== null && <p><span>배송비 포함 총 예상 비용</span><strong>{displayPrice(priceEstimate.estimatedTotalCostMin, 'JPY')} ~ {displayPrice(priceEstimate.estimatedTotalCostMax, 'JPY')}</strong></p>}
+                <small>{priceEstimate.weightEstimated ? '최대치 적용 중량' : '상품+포장 적용 중량'} {(priceEstimate.estimatedWeightMaxGrams / 1000).toFixed(1)}kg · 상품 {priceEstimate.productWeightGrams ? `${(priceEstimate.productWeightGrams / 1000).toFixed(2)}kg` : '품목 최대치'} + 포장 {(priceEstimate.packagingWeightGrams / 1000).toFixed(1)}kg</small>
                 <small>{priceEstimate.shippingEstimationBasis}</small>
-                <small>관세 품목 분류: {priceEstimate.customsClassificationMethod === 'AI_ASSISTED' ? 'AI 보조 분류' : '공식 기준 규칙 분류'}{priceEstimate.hsCodeCandidate ? ` · HS 코드 후보 ${priceEstimate.hsCodeCandidate}` : ''}</small>
-                <small>세관 고시환율 {priceEstimate.customsExchangeRate || '-'}{priceEstimate.customsRateFrom && priceEstimate.customsRateTo ? ` · ${priceEstimate.customsRateFrom}~${priceEstimate.customsRateTo}` : ''}{priceEstimate.staleCustomsData ? ' · 마지막 저장 자료' : ''}</small>
                 {priceEstimate.notices.map((item) => <small key={item}>{item}</small>)}
               </div>}
             </div>

@@ -108,11 +108,6 @@ public class MypageApiController {
         return mypageService.getCoupons();
     }
 
-    @GetMapping("/deposits")
-    public MypageSummary deposits() {
-        return mypageService.getSummary();
-    }
-
     @GetMapping("/profile")
     public ProfileResponse profile() {
         return new ProfileResponse(

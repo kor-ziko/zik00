@@ -41,8 +41,6 @@ import { RecommendedProductPage } from './components/Web_management/recommended_
 import { MemberListPage } from './components/member_management/member_list/MemberListPage';
 import { WithdrawnMemberPage } from './components/member_management/withdrawn_member/WithdrawnMemberPage';
 import { RewardPointPage } from './components/member_management/reward_point/RewardPointPage';
-import { DepositRequestPage } from './components/member_management/deposit_request/DepositRequestPage';
-import { DepositHistoryPage } from './components/member_management/deposit_history/DepositHistoryPage';
 import { AdminManagementPage } from './components/settings_management/admin_management/AdminManagementPage';
 import { MemberGradePage } from './components/settings_management/member_grade/MemberGradePage';
 import { ShippingAddressPage } from './components/settings_management/shipping_address/ShippingAddressPage';
@@ -51,6 +49,10 @@ import { MailManagementPage } from './components/settings_management/mail_manage
 import { MailAddressManagementPage } from './components/settings_management/mail_address_management/MailAddressManagementPage';
 import { CompanyInfoPage } from './components/settings_management/company_info/CompanyInfoPage';
 import { RegistrationTermsPage } from './components/settings_management/registration_terms/RegistrationTermsPage';
+import { ReferralRewardPage } from './components/settings_management/referral_reward/ReferralRewardPage';
+import { AgencyDashboardPage } from './components/agency_management/dashboard/AgencyDashboardPage';
+import { OrderProductsPage } from './components/agency_management/order_products/OrderProductsPage';
+import { PaymentHistoryPage } from './components/agency_management/payment_history/PaymentHistoryPage';
 import './App.css';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
@@ -94,7 +96,6 @@ type MemberDetail = MemberSummary & {
   birthDate: string | null;
   gender: string | null;
   memo: string | null;
-  depositBalance: number;
   rewardPoint: number;
   joinedDate: string | null;
   alarmConsent: boolean;
@@ -250,9 +251,10 @@ function App() {
         <Route path="/admin/members/list" element={<MemberListPage />} />
         <Route path="/admin/members/withdrawn" element={<WithdrawnMemberPage />} />
         <Route path="/admin/members/reward-points" element={<RewardPointPage />} />
-        <Route path="/admin/members/deposit-requests" element={<DepositRequestPage />} />
-        <Route path="/admin/members/deposit-histories" element={<DepositHistoryPage />} />
-        <Route path="/admin/agency" element={<PlaceholderPage title="대행관리" />} />
+        <Route path="/admin/agency" element={<Navigate to="/admin/agency/dashboard" replace />} />
+        <Route path="/admin/agency/dashboard" element={<AgencyDashboardPage />} />
+        <Route path="/admin/agency/order-products" element={<OrderProductsPage />} />
+        <Route path="/admin/agency/payment-history" element={<PaymentHistoryPage />} />
         <Route path="/admin/boards" element={<Navigate to="/admin/boards/notices/new" replace />} />
         <Route path="/admin/boards/notices/new" element={<NoticeCreatePage />} />
         <Route path="/admin/boards/notices" element={<NoticeManagementPage />} />
@@ -273,6 +275,7 @@ function App() {
         <Route path="/admin/settings/shipping-addresses" element={<ShippingAddressPage />} />
         <Route path="/admin/settings/deposit-accounts" element={<DepositAccountPage />} />
         <Route path="/admin/settings/registration-terms" element={<RegistrationTermsPage />} />
+        <Route path="/admin/settings/referral-reward" element={<ReferralRewardPage />} />
         <Route path="/admin/settings/mail-address" element={<MailAddressManagementPage />} />
         <Route path="/admin/settings/mail" element={<MailManagementPage />} />
         <Route path="/admin/settings/signup-mail" element={<Navigate to="/admin/settings/mail" replace />} />
@@ -452,15 +455,6 @@ function Shell({
         <Outlet />
       </main>
     </div>
-  );
-}
-
-function PlaceholderPage({ title }: { title: string }) {
-  return (
-    <section className="admin-page">
-      <PageHeader title={title} eyebrow="관리자" />
-      <div className="admin-empty-panel">준비 중</div>
-    </section>
   );
 }
 
@@ -670,7 +664,6 @@ function MemberDetailPanel({ member, isLoading }: { member: MemberDetail | null;
         <Field label="전화번호" value={member.telephone} />
         <Field label="생년월일" value={member.birthDate} />
         <Field label="성별" value={member.gender} />
-        <Field label="예치금" value={`${member.depositBalance.toLocaleString()}원`} />
         <Field label="포인트" value={`${member.rewardPoint.toLocaleString()}P`} />
         <Field label="완료주문" value={`${member.completedOrderCount.toLocaleString()}건`} />
         <Field label="가입일" value={formatDate(member.joinedDate)} />

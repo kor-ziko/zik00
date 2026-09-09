@@ -39,7 +39,6 @@ public class ProductPageExtractor {
     private static final Logger log = LoggerFactory.getLogger(ProductPageExtractor.class);
     private static final int MAX_HTML_BYTES = 2_000_000;
 
-    private final OllamaProductMetadataExtractor aiExtractor;
     private final ProductImageSourceRegistry imageSourceRegistry;
     private final RenderedProductPageFetcher renderedPageFetcher;
     private final long defaultDomesticShippingFee;
@@ -51,21 +50,18 @@ public class ProductPageExtractor {
             .build();
 
     public ProductPageExtractor(
-            OllamaProductMetadataExtractor aiExtractor,
             ProductImageSourceRegistry imageSourceRegistry,
             RenderedProductPageFetcher renderedPageFetcher
     ) {
-        this(aiExtractor, imageSourceRegistry, renderedPageFetcher, 3_000L);
+        this(imageSourceRegistry, renderedPageFetcher, 3_000L);
     }
 
     @Autowired
     public ProductPageExtractor(
-            OllamaProductMetadataExtractor aiExtractor,
             ProductImageSourceRegistry imageSourceRegistry,
             RenderedProductPageFetcher renderedPageFetcher,
             @Value("${shop.pricing.default-domestic-shipping-fee-krw:3000}") long defaultDomesticShippingFee
     ) {
-        this.aiExtractor = aiExtractor;
         this.imageSourceRegistry = imageSourceRegistry;
         this.renderedPageFetcher = renderedPageFetcher;
         this.defaultDomesticShippingFee = Math.max(0, defaultDomesticShippingFee);
@@ -96,37 +92,28 @@ public class ProductPageExtractor {
                         .orElseGet(RenderedOptionCatalog::empty);
             }
         }
-        boolean needsAiOptionFallback = renderedOptions.options().isEmpty() && mall.options().isEmpty()
-                || (mall.price() == null && structured.price() == null && embedded.price() == null
-                && renderedOptions.price() == null && product.price() <= 0)
-                || firstNonNegative(structured.domesticShippingFee(), embedded.domesticShippingFee(), pageShippingFee) == null;
-        ExtractedProductMetadata ai = page
-                .filter(ignored -> needsAiOptionFallback)
-                .flatMap(document -> aiExtractor.extract(aiInput(document), product.name()))
-                .orElseGet(ExtractedProductMetadata::empty);
-
-        String name = first(mall.name(), structured.name(), embedded.name(), openGraph.name(), ai.name(), product.name());
-        String brand = first(mall.brand(), structured.brand(), embedded.brand(), ai.brand(), product.brand(), "브랜드 정보 없음");
-        String description = first(structured.description(), embedded.description(), openGraph.description(), ai.description(), product.description());
-        long price = firstPositive(mall.price(), renderedOptions.price(), structured.price(), embedded.price(), product.price(), ai.price());
+        String name = first(mall.name(), structured.name(), embedded.name(), openGraph.name(), product.name());
+        String brand = first(structured.brand(), embedded.brand(), mall.brand(), product.brand(), "브랜드 정보 없음");
+        String description = first(structured.description(), embedded.description(), openGraph.description(), product.description());
+        long price = firstPositive(mall.price(), renderedOptions.price(), structured.price(), embedded.price(), product.price());
         Long originalPrice = firstPositiveNullable(mall.originalPrice(), structured.originalPrice(), embedded.originalPrice(),
-                renderedOptions.originalPrice(), product.originalPrice(), ai.originalPrice());
-        String currency = first(structured.currency(), embedded.currency(), product.currency(), ai.currency(), "KRW");
+                renderedOptions.originalPrice(), product.originalPrice());
+        String currency = first(structured.currency(), embedded.currency(), product.currency(), "KRW");
         Long extractedShippingFee = firstNonNegative(
-                structured.domesticShippingFee(), embedded.domesticShippingFee(), pageShippingFee,
-                ai.domesticShippingFee()
+                structured.domesticShippingFee(), embedded.domesticShippingFee(), pageShippingFee
+        );
+        Integer weightGrams = firstPositiveInteger(
+                structured.weightGrams(), embedded.weightGrams(), page.map(this::weightFromPage).orElse(null)
         );
         boolean shippingFeeEstimated = extractedShippingFee == null;
         long shippingFee = shippingFeeEstimated ? defaultDomesticShippingFee : extractedShippingFee;
-        List<String> images = new ArrayList<>(mergedImages(mall, structured, embedded, openGraph, ai));
+        List<String> images = new ArrayList<>(mergedImages(mall, structured, embedded, openGraph));
         if (images.isEmpty() && product.imageUrl() != null && !product.imageUrl().isBlank()) images.add(product.imageUrl());
         images = normalizeImageUrls(images, product.sourceUrl());
         String thumbnail = images.isEmpty() ? product.imageUrl() : images.getFirst();
-        List<ProductVariantResponse> variants = toVariants(
-                renderedOptions.variants().isEmpty() ? ai.variants() : renderedOptions.variants()
-        );
+        List<ProductVariantResponse> variants = toVariants(renderedOptions.variants());
         List<ExtractedProductOption> extractedOptions = !renderedOptions.options().isEmpty()
-                ? renderedOptions.options() : (!mall.options().isEmpty() ? mall.options() : ai.options());
+                ? renderedOptions.options() : mall.options();
         List<ProductOptionResponse> options = toOptions(extractedOptions, variants);
         if (options.isEmpty() && product.options() != null) {
             options = product.options().entrySet().stream()
@@ -140,6 +127,7 @@ public class ProductPageExtractor {
                 product.productId(), product.sourceUrl(), name, product.category(), price, originalPrice,
                 proxyImageUrl(thumbnail), images.stream().map(this::proxyImageUrl).toList(),
                 brand, description, currency, shippingFee, shippingFeeEstimated,
+                weightGrams,
                 product.rating(), product.reviewCount(),
                 options, variants, List.of()
         );
@@ -251,7 +239,7 @@ public class ProductPageExtractor {
                         product.path("name").asString(), brandName(product.path("brand")),
                         product.path("description").asString(), number(offer.path("price")),
                         number(offer.path("highPrice")), offer.path("priceCurrency").asString(),
-                        structuredShippingFee(offer),
+                        structuredShippingFee(offer), weightGrams(product.path("weight")),
                         images.isEmpty() ? "" : images.getFirst(), images, List.of(), List.of()
                 );
             } catch (Exception ignored) {
@@ -287,6 +275,7 @@ public class ProductPageExtractor {
                         first(product.path("brandName").asString(), brandName(product.path("brand"))),
                         product.path("description").asString(), sellingPrice, originalPrice,
                         first(product.path("currency").asString(), "KRW"), embeddedShippingFee(product),
+                        firstPositiveInteger(weightGrams(product.path("weight")), weightGrams(product.path("productWeight"))),
                         images.isEmpty() ? "" : images.getFirst(), images, List.of(), List.of()
                 );
             } catch (Exception exception) {
@@ -316,9 +305,46 @@ public class ProductPageExtractor {
         return new ExtractedProductMetadata(
                 first(meta(document, "og:title"), document.title()), "", meta(document, "og:description"),
                 number(meta(document, "product:price:amount")), null,
-                meta(document, "product:price:currency"), null, image,
+                meta(document, "product:price:currency"), null, null, image,
                 image.isBlank() ? List.of() : List.of(image), List.of(), List.of()
         );
+    }
+
+    private Integer weightFromPage(Document document) {
+        String text = document.select("[itemprop=weight], [class*=weight], [id*=weight]").stream()
+                .limit(30).map(Element::text).reduce("", (left, right) -> left + " " + right);
+        Matcher matcher = Pattern.compile("(?:무게|중량|weight)[^0-9]{0,20}([0-9]+(?:\\.[0-9]+)?)\\s*(kg|킬로그램|g|그램)", Pattern.CASE_INSENSITIVE)
+                .matcher(text + " " + document.body().text());
+        return matcher.find() ? grams(matcher.group(1), matcher.group(2)) : null;
+    }
+
+    private Integer weightGrams(JsonNode node) {
+        if (node == null || node.isMissingNode()) return null;
+        if (node.isObject()) {
+            String value = first(node.path("value").asString(), node.path("maxValue").asString());
+            String unit = first(node.path("unitCode").asString(), node.path("unitText").asString());
+            return grams(value, unit);
+        }
+        Matcher matcher = Pattern.compile("([0-9]+(?:\\.[0-9]+)?)\\s*(kg|킬로그램|g|그램)", Pattern.CASE_INSENSITIVE)
+                .matcher(node.asString());
+        return matcher.find() ? grams(matcher.group(1), matcher.group(2)) : null;
+    }
+
+    private Integer grams(String rawValue, String rawUnit) {
+        try {
+            double value = Double.parseDouble(rawValue);
+            String unit = rawUnit == null ? "" : rawUnit.toLowerCase();
+            if (unit.equals("kg") || unit.contains("킬로") || unit.equals("kgm")) value *= 1_000;
+            int grams = (int) Math.ceil(value);
+            return grams > 0 && grams <= 30_000 ? grams : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private Integer firstPositiveInteger(Integer... values) {
+        for (Integer value : values) if (value != null && value > 0) return value;
+        return null;
     }
 
     private Long structuredShippingFee(JsonNode offer) {
@@ -355,33 +381,6 @@ public class ProductPageExtractor {
         String value = matcher.group(1);
         if (value.contains("무료") || value.replaceAll("[^0-9]", "").equals("0")) return 0L;
         return number(value);
-    }
-
-    private String aiInput(Document document) {
-        StringBuilder input = new StringBuilder();
-        input.append("화면에 표시된 상품 옵션:\n");
-        document.select("select, button, [role=option], [role=radio], [class*=option], [id*=option], [class*=size], [id*=size]")
-                .stream()
-                .limit(80)
-                .map(Element::text)
-                .map(String::strip)
-                .filter(value -> !value.isBlank() && value.length() <= 300)
-                .forEach(value -> input.append(value).append('\n'));
-        input.append("\n옵션 및 가격 관련 페이지 데이터:\n");
-        int scriptCharacters = 0;
-        for (Element script : document.select("script")) {
-            String data = script.data();
-            String lower = data.toLowerCase(java.util.Locale.ROOT);
-            if (data.isBlank() || !(lower.contains("variant") || lower.contains("sku")
-                    || lower.contains("option") || lower.contains("size") || lower.contains("price"))) continue;
-            int remaining = 8_000 - scriptCharacters;
-            if (remaining <= 0) break;
-            String excerpt = data.substring(0, Math.min(data.length(), Math.min(remaining, 8_000)));
-            input.append(excerpt).append('\n');
-            scriptCharacters += excerpt.length();
-        }
-        input.append("\n전체 페이지 텍스트:\n").append(document.body().text());
-        return input.toString();
     }
 
     private List<ProductOptionResponse> toOptions(
@@ -541,17 +540,6 @@ public class ProductPageExtractor {
             path = path.replaceFirst("_[0-9]{2,4}(?=\\.[^.]+$)", "_SIZE");
         }
         return host + path;
-    }
-
-    private List<String> mergedImages(
-            ExtractedProductMetadata structured,
-            ExtractedProductMetadata openGraph,
-            ExtractedProductMetadata ai,
-            String fallback
-    ) {
-        List<String> values = new ArrayList<>(mergedImages(structured, openGraph, ai));
-        if (values.isEmpty() && fallback != null && !fallback.isBlank()) values.add(fallback);
-        return values;
     }
 
     private long firstPositive(Long... values) {

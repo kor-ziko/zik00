@@ -52,13 +52,13 @@ public class ProductUrlImportService implements DisposableBean {
         String sourceUrl = uri.toString();
         String productId = "URL-" + sha256(sourceUrl).substring(0, 20);
         Optional<ProductDetailResponse> currentDetail = urlProductCatalog.findDetail(productId)
-                .filter(detail -> containsProductInformation(detail, uri.getHost()));
-        if (currentDetail.filter(detail -> containsCompleteProductInformation(detail, uri.getHost())).isPresent()) {
+                .filter(detail -> containsCompleteProductInformation(detail, uri.getHost()));
+        if (currentDetail.isPresent()) {
             return new ProductUrlResolveResponse(productId);
         }
         Optional<ProductDetailResponse> backupDetail = currentDetail
                 .or(() -> urlProductCatalog.findBackupDetail(productId)
-                        .filter(detail -> containsProductInformation(detail, uri.getHost())))
+                        .filter(detail -> containsCompleteProductInformation(detail, uri.getHost())))
                 .or(() -> findLegacyDetail(submittedUri, uri, productId))
                 .map(detail -> reidentify(detail, productId, sourceUrl));
 
@@ -86,7 +86,7 @@ public class ProductUrlImportService implements DisposableBean {
             }
             throw new IllegalStateException("상품 페이지 정보를 가져오지 못했습니다.", exception);
         }
-        if (!containsProductInformation(detail, uri.getHost())) {
+        if (!containsCompleteProductInformation(detail, uri.getHost())) {
             if (backupDetail.isPresent()) {
                 urlProductCatalog.saveDetail(backupDetail.get());
                 return new ProductUrlResolveResponse(productId);
@@ -108,9 +108,9 @@ public class ProductUrlImportService implements DisposableBean {
             String legacyProductId = "URL-" + sha256(sourceUrl).substring(0, 20);
             if (legacyProductId.equals(currentProductId)) continue;
             Optional<ProductDetailResponse> detail = urlProductCatalog.findDetail(legacyProductId)
-                    .filter(value -> containsProductInformation(value, canonicalUri.getHost()))
+                    .filter(value -> containsCompleteProductInformation(value, canonicalUri.getHost()))
                     .or(() -> urlProductCatalog.findBackupDetail(legacyProductId)
-                            .filter(value -> containsProductInformation(value, canonicalUri.getHost())));
+                            .filter(value -> containsCompleteProductInformation(value, canonicalUri.getHost())));
             if (detail.isPresent()) return detail;
         }
         return Optional.empty();
@@ -130,7 +130,7 @@ public class ProductUrlImportService implements DisposableBean {
         return new ProductDetailResponse(
                 productId, sourceUrl, detail.name(), detail.category(), detail.price(), detail.originalPrice(),
                 detail.image(), detail.images(), detail.brand(), detail.description(), detail.currency(),
-                detail.domesticShippingFee(), detail.domesticShippingFeeEstimated(), detail.rating(),
+                detail.domesticShippingFee(), detail.domesticShippingFeeEstimated(), detail.weightGrams(), detail.rating(),
                 detail.reviewCount(), normalizeCachedOptions(detail.options()), detail.variants(), detail.tags()
         );
     }
@@ -183,7 +183,8 @@ public class ProductUrlImportService implements DisposableBean {
                 refreshed.originalPrice() != null ? refreshed.originalPrice() : cached.originalPrice(),
                 refreshed.image(), refreshed.images(), refreshed.brand(), refreshed.description(),
                 refreshed.currency() == null || refreshed.currency().isBlank() ? cached.currency() : refreshed.currency(),
-                refreshed.domesticShippingFee(), refreshed.domesticShippingFeeEstimated(), refreshed.rating(),
+                refreshed.domesticShippingFee(), refreshed.domesticShippingFeeEstimated(),
+                refreshed.weightGrams() != null ? refreshed.weightGrams() : cached.weightGrams(), refreshed.rating(),
                 refreshed.reviewCount(), normalizeCachedOptions(refreshed.options()), refreshed.variants(), refreshed.tags()
         );
     }
@@ -246,7 +247,9 @@ public class ProductUrlImportService implements DisposableBean {
     }
 
     private boolean containsCompleteProductInformation(ProductDetailResponse detail, String fallbackName) {
-        return detail.price() > 0 && containsProductInformation(detail, fallbackName);
+        boolean hasImage = detail.image() != null && !detail.image().isBlank()
+                || detail.images() != null && !detail.images().isEmpty();
+        return detail.price() > 0 && hasImage && containsProductInformation(detail, fallbackName);
     }
 
     private String sha256(String value) {

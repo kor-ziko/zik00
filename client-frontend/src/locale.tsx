@@ -1,6 +1,17 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 
 export type Locale = 'ko' | 'ja' | 'en';
+export type CountryCode = 'JP' | 'KR' | 'US' | 'GB' | 'CA' | 'AU' | 'NZ' | 'SG' | 'DE' | 'FR' | 'IT' | 'ES' | 'CN' | 'HK' | 'TH' | 'PH' | 'MY' | 'CH';
+export type DisplayCurrency = 'JPY' | 'KRW' | 'USD' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'SGD' | 'EUR' | 'CNY' | 'HKD' | 'THB' | 'PHP' | 'MYR' | 'CHF';
+
+export const countries: CountryCode[] = ['JP', 'KR', 'US', 'GB', 'CA', 'AU', 'NZ', 'SG', 'DE', 'FR', 'IT', 'ES', 'CN', 'HK', 'TH', 'PH', 'MY', 'CH'];
+
+const currencies: Record<CountryCode, DisplayCurrency> = {
+  JP: 'JPY', KR: 'KRW', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', NZ: 'NZD', SG: 'SGD',
+  DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', CN: 'CNY', HK: 'HKD', TH: 'THB', PH: 'PHP', MY: 'MYR', CH: 'CHF',
+};
+
+const localeForCountry = (country: CountryCode): Locale => country === 'KR' ? 'ko' : country === 'JP' ? 'ja' : 'en';
 
 type LocaleCopy = {
   header: {
@@ -212,11 +223,15 @@ const copies: Record<Locale, LocaleCopy> = {
 };
 
 const LOCALE_STORAGE_KEY = 'zik.locale';
+const COUNTRY_STORAGE_KEY = 'zik.country';
 
 type LocaleContextValue = {
   locale: Locale;
+  country: CountryCode;
+  currency: DisplayCurrency;
   copy: LocaleCopy;
   setLocale: (locale: Locale) => void;
+  setCountry: (country: CountryCode) => void;
 };
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
@@ -228,11 +243,46 @@ function initialLocale(): Locale {
   } catch {
     // Korean remains the default when browser storage is unavailable.
   }
-  return 'ko';
+  const language = navigator.language.toLowerCase();
+  return language.startsWith('ko') ? 'ko' : language.startsWith('ja') ? 'ja' : 'en';
+}
+
+function initialCountry(): CountryCode {
+  try {
+    const stored = window.localStorage.getItem(COUNTRY_STORAGE_KEY) as CountryCode | null;
+    if (stored && countries.includes(stored)) return stored;
+  } catch {
+    // Browser detection remains available when storage is unavailable.
+  }
+  const [, region] = navigator.language.toUpperCase().split('-');
+  if (countries.includes(region as CountryCode)) return region as CountryCode;
+  return navigator.language.toLowerCase().startsWith('ko') ? 'KR'
+    : navigator.language.toLowerCase().startsWith('ja') ? 'JP' : 'US';
 }
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  const [country, setCountryState] = useState<CountryCode>(initialCountry);
+
+  useEffect(() => {
+    let active = true;
+    let hasSavedCountry = false;
+    let hasSavedLocale = false;
+    try {
+      hasSavedCountry = Boolean(window.localStorage.getItem(COUNTRY_STORAGE_KEY));
+      hasSavedLocale = Boolean(window.localStorage.getItem(LOCALE_STORAGE_KEY));
+    } catch { /* Use browser and server defaults. */ }
+    if (hasSavedCountry) return undefined;
+    fetch('/api/client-context', { headers: { Accept: 'application/json' } })
+      .then((response) => response.ok ? response.json() : Promise.reject())
+      .then((context: { countryCode: CountryCode; suggestedLocale: Locale }) => {
+        if (!active || !countries.includes(context.countryCode)) return;
+        setCountryState(context.countryCode);
+        if (!hasSavedLocale) setLocaleState(context.suggestedLocale);
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -243,11 +293,24 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     }
   }, [locale]);
 
+  useEffect(() => {
+    try { window.localStorage.setItem(COUNTRY_STORAGE_KEY, country); }
+    catch { /* The selected country still remains active for the current page. */ }
+  }, [country]);
+
+  const setCountry = (nextCountry: CountryCode) => {
+    setCountryState(nextCountry);
+    setLocaleState(localeForCountry(nextCountry));
+  };
+
   const value = useMemo(() => ({
     locale,
+    country,
+    currency: currencies[country],
     copy: copies[locale],
     setLocale: setLocaleState,
-  }), [locale]);
+    setCountry,
+  }), [country, locale]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

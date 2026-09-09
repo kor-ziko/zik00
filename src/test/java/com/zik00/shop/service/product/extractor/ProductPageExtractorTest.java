@@ -19,6 +19,7 @@ class ProductPageExtractorTest {
                 <html><head><script id="__NEXT_DATA__" type="application/json">
                 {"props":{"product":{"name":"나이키 테스트 운동화","brandName":"NIKE",
                 "sellPrice":102000,"originalSellPrice":109000,"deliveryFee":2500,
+                "weight":{"value":0.9,"unitCode":"KGM"},
                 "thumbnails":[
                   {"url":"sitem.ssgcdn.com/01/33/49/item/test_i1_1200.jpg"},
                   {"url":"https://sitem.ssgcdn.com/01/33/49/item/test_i1_250.jpg"}
@@ -36,7 +37,6 @@ class ProductPageExtractorTest {
             }
         };
         ProductPageExtractor extractor = new ProductPageExtractor(
-                new OllamaProductMetadataExtractor("disabled", "http://localhost:11434", "unused"),
                 new ProductImageSourceRegistry(),
                 pageFetcher
         );
@@ -54,6 +54,7 @@ class ProductPageExtractorTest {
         assertThat(detail.originalPrice()).isEqualTo(109_000L);
         assertThat(detail.domesticShippingFee()).isEqualTo(2_500L);
         assertThat(detail.domesticShippingFeeEstimated()).isFalse();
+        assertThat(detail.weightGrams()).isEqualTo(900);
         assertThat(detail.images()).singleElement().satisfies(image -> assertThat(image)
                 .contains("https%3A%2F%2Fsitem.ssgcdn.com%2F01%2F33%2F49%2Fitem%2Ftest_i1_1200.jpg")
                 .doesNotContain("test_i1_250.jpg"));

@@ -108,15 +108,14 @@ shop:
     base-url: ${SHOP_FRONTEND_BASE_URL:http://localhost:5174}
   admin:
     base-url: ${SHOP_ADMIN_BASE_URL:http://127.0.0.1:5173}
+  web:
+    allowed-origin-patterns: ${SHOP_ALLOWED_ORIGIN_PATTERNS:}
   upload:
     inquiry-image-dir: ${SHOP_INQUIRY_IMAGE_DIR:uploads/inquiries_images}
     homepage-image-dir: ${SHOP_HOMEPAGE_IMAGE_DIR:uploads/homepage_images}
   product-discovery:
     detail-cache-ttl: ${PRODUCT_DETAIL_CACHE_TTL:P1D}
     detail-backup-cache-ttl: ${PRODUCT_DETAIL_BACKUP_CACHE_TTL:P90D}
-    ai-provider: ${PRODUCT_AI_PROVIDER:disabled}
-    ollama-base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
-    ollama-model: ${OLLAMA_MODEL:qwen2.5:7b}
     browser-rendering-enabled: ${PRODUCT_BROWSER_RENDERING_ENABLED:true}
     browserless-token: ${BROWSERLESS_API_TOKEN:}
     browserless-base-url: ${BROWSERLESS_BASE_URL:https://production-sfo.browserless.io/content}
@@ -127,21 +126,25 @@ shop:
     bright-data-zone: ${BRIGHT_DATA_ZONE:web_unlocker1}
     bright-data-country: ${BRIGHT_DATA_COUNTRY:kr}
   payment:
-    sbps:
-      enabled: ${SBPS_ENABLED:false}
-      merchant-id: ${SBPS_MERCHANT_ID:}
-      service-id: ${SBPS_SERVICE_ID:}
-      hash-key: ${SBPS_HASH_KEY:}
-      request-url: ${SBPS_REQUEST_URL:}
-      callback-base-url: ${SBPS_CALLBACK_BASE_URL:}
-      client-base-url: ${SBPS_CLIENT_BASE_URL:http://localhost:5174}
-      payment-methods: ${SBPS_PAYMENT_METHODS:credit3d2,paypay,rakutenv2,paypal}
+    eximbay:
+      enabled: ${EXIMBAY_ENABLED:false}
+      mode: ${EXIMBAY_MODE:test}
+      mid: ${EXIMBAY_MID:}
+      api-key: ${EXIMBAY_API_KEY:}
+      callback-base-url: ${EXIMBAY_CALLBACK_BASE_URL:}
+      client-base-url: ${EXIMBAY_CLIENT_BASE_URL:http://localhost:5174}
+      payment-methods: ${EXIMBAY_PAYMENT_METHODS:P000}
+      test-simulation-enabled: ${EXIMBAY_TEST_SIMULATION_ENABLED:false}
     japan:
       krw-to-jpy-rate: ${PAYMENT_KRW_TO_JPY_RATE:0}
       automatic-rate-markup: ${PAYMENT_AUTOMATIC_RATE_MARKUP:1.03}
   pricing:
     agency-fee-rate: ${SHOP_AGENCY_FEE_RATE:0}
     default-domestic-shipping-fee-krw: ${SHOP_DEFAULT_DOMESTIC_SHIPPING_FEE_KRW:3000}
+  exchange:
+    ecb-url: ${DISPLAY_EXCHANGE_ECB_URL:https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml}
+    refresh-interval: ${DISPLAY_EXCHANGE_REFRESH_INTERVAL:PT24H}
+    initial-refresh-delay: ${DISPLAY_EXCHANGE_INITIAL_REFRESH_DELAY:PT20S}
   customs:
     japan:
       refresh-interval: ${JAPAN_CUSTOMS_REFRESH_INTERVAL:PT24H}

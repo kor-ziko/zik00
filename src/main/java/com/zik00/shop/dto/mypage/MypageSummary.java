@@ -8,7 +8,6 @@ public class MypageSummary {
     private final int deliveryTrackingCount;
     private final int inquiryCount;
     private final int couponCount;
-    private final int depositBalance;
     private final int rewardPoint;
     private final String memberNickname;
 
@@ -17,7 +16,6 @@ public class MypageSummary {
             int deliveryTrackingCount,
             int inquiryCount,
             int couponCount,
-            int depositBalance,
             int rewardPoint,
             String memberNickname
     ) {
@@ -25,7 +23,6 @@ public class MypageSummary {
         this.deliveryTrackingCount = deliveryTrackingCount;
         this.inquiryCount = inquiryCount;
         this.couponCount = couponCount;
-        this.depositBalance = depositBalance;
         this.rewardPoint = rewardPoint;
         this.memberNickname = memberNickname;
     }

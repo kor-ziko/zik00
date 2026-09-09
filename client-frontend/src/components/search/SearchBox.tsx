@@ -2,7 +2,7 @@ import LoaderCircle from 'lucide-react/dist/esm/icons/loader-circle.js';
 import Search from 'lucide-react/dist/esm/icons/search.js';
 import X from 'lucide-react/dist/esm/icons/x.js';
 import { FormEvent, useState } from 'react';
-import { resolveProductUrl } from '../../api/product';
+import { ProductUrlResolutionError, resolveProductUrl } from '../../api/product';
 import { useLocale } from '../../locale';
 
 function SearchBox() {
@@ -29,6 +29,10 @@ function SearchBox() {
       const result = await resolveProductUrl(normalized);
       window.location.assign(`/products/${encodeURIComponent(result.productId)}`);
     } catch (reason) {
+      if (reason instanceof ProductUrlResolutionError && reason.status === 422) {
+        window.location.assign(`/purchase-agency/apply?${new URLSearchParams({ url: normalized })}`);
+        return;
+      }
       setError(reason instanceof Error ? reason.message : copy.search.failed);
       setResolving(false);
     }

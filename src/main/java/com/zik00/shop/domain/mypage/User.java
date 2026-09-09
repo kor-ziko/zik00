@@ -154,14 +154,6 @@ public class User {
         rewardPoint = nextBalance;
     }
 
-    public void adjustDepositBalance(int amount) {
-        int nextBalance = depositBalance + amount;
-        if (nextBalance < 0) {
-            throw new IllegalArgumentException("보유 예치금보다 많이 차감할 수 없습니다.");
-        }
-        depositBalance = nextBalance;
-    }
-
     public void changeMemberStatus(String status) {
         String normalized = normalizeValue(status).toUpperCase();
         if (!normalized.equals("ACTIVE") && !normalized.equals("SUSPENDED") && !normalized.equals("WITHDRAWN")) {

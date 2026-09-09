@@ -11,6 +11,7 @@ public class MypageProfileResponse {
     private final String mobilePhone;
     private final String email;
     private final boolean alarmConsent;
+    private final String referralId;
 
     private MypageProfileResponse(
             String name,
@@ -18,7 +19,8 @@ public class MypageProfileResponse {
             String telephone,
             String mobilePhone,
             String email,
-            boolean alarmConsent
+            boolean alarmConsent,
+            String referralId
     ) {
         this.name = name;
         this.nickname = nickname;
@@ -26,6 +28,7 @@ public class MypageProfileResponse {
         this.mobilePhone = mobilePhone;
         this.email = email;
         this.alarmConsent = alarmConsent;
+        this.referralId = referralId;
     }
 
     public static MypageProfileResponse from(User user) {
@@ -35,7 +38,8 @@ public class MypageProfileResponse {
                 user.getTelephone(),
                 user.getMobilePhone(),
                 user.getEmail(),
-                user.isAlarmConsent()
+                user.isAlarmConsent(),
+                user.getAccessId()
         );
     }
 }

@@ -9,15 +9,12 @@ import UserRound from 'lucide-react/dist/esm/icons/user-round.js';
 import { useEffect, useMemo, useState } from 'react';
 import { getWishlist, removeWishlist, ShoppingAuthRequiredError, type WishlistItem } from '../../api/shopping';
 import { loginHref } from '../../auth/authNavigation';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
 import SiteFooter from '../layout/SiteFooter';
 import SiteHeader from '../layout/SiteHeader';
 
-function formatPrice(value: number, currency: 'KRW' | 'JPY') {
-  const locale = currency === 'KRW' ? 'ko-KR' : 'ja-JP';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
-}
-
 function WishlistPage() {
+  const { format: formatDisplayPrice } = useDisplayCurrency();
   const [items, setItems] = useState<WishlistItem[] | null>(null);
   const [error, setError] = useState('');
   const [removingId, setRemovingId] = useState<number | null>(null);
@@ -111,7 +108,7 @@ function WishlistPage() {
                     <article className="wishlist-card" key={item.id}>
                       <a className="wishlist-card-image" href={`/products/${item.productId}`}><img src={item.imageUrl || '/assets/product-shoes.webp'} alt={item.productName} /></a>
                       <button className="wishlist-heart-button" type="button" aria-label={`${item.productName} 찜 취소`} disabled={removingId === item.id} onClick={() => void remove(item)} title="찜 취소"><Bookmark size={19} fill="currentColor" /></button>
-                      <div className="wishlist-card-body"><small>{item.brand || '브랜드 정보 없음'}</small><a href={`/products/${item.productId}`}><h3>{item.productName}</h3></a><strong>{formatPrice(item.price, item.currency)}</strong></div>
+                      <div className="wishlist-card-body"><small>{item.brand || '브랜드 정보 없음'}</small><a href={`/products/${item.productId}`}><h3>{item.productName}</h3></a><strong>{formatDisplayPrice(item.price, item.currency) ?? '환율 계산 중'}</strong></div>
                     </article>
                   ))}
                 </div>

@@ -8,6 +8,7 @@ public record PaymentPrepareResponse(
         long totalAmount,
         String currency,
         boolean paymentEnabled,
+        boolean testSimulationEnabled,
         String paymentProvider,
         List<PaymentMethodResponse> paymentMethods,
         long productAmount,
@@ -16,10 +17,6 @@ public record PaymentPrepareResponse(
         long estimatedShippingFee,
         long estimatedShippingMin,
         long estimatedShippingMax,
-        long estimatedDuty,
-        long estimatedConsumptionTax,
-        long estimatedImportCharges,
-        boolean customsFinalizationRequired,
         Address deliveryAddress,
         List<PaymentItemResponse> items
 ) {

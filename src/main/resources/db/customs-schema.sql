@@ -12,3 +12,49 @@ CREATE TABLE IF NOT EXISTS japan_customs_snapshots (
   PRIMARY KEY (snapshot_id),
   KEY idx_japan_customs_fetched (fallback, fetched_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payment_transaction (
+  payment_transaction_id BIGINT NOT NULL AUTO_INCREMENT,
+  order_number VARCHAR(100) NOT NULL,
+  user_id BIGINT NOT NULL,
+  payment_amount BIGINT NOT NULL,
+  currency VARCHAR(10) NOT NULL,
+  payment_status VARCHAR(30) NOT NULL,
+  paid_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (payment_transaction_id),
+  UNIQUE KEY uk_payment_transaction_order (order_number),
+  KEY idx_payment_transaction_paid (paid_at, payment_transaction_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS purchase_fulfillment (
+  purchase_id BIGINT NOT NULL,
+  image_url VARCHAR(1500) NULL,
+  tracking_number VARCHAR(100) NULL,
+  estimated_packed_weight_grams INT NULL,
+  charged_shipping_fee_jpy BIGINT NULL,
+  actual_packed_weight_grams INT NULL,
+  extra_shipping_fee_jpy BIGINT NOT NULL DEFAULT 0,
+  extra_payment_status VARCHAR(20) NOT NULL DEFAULT 'NOT_REQUIRED',
+  PRIMARY KEY (purchase_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_fulfillment' AND column_name = 'estimated_packed_weight_grams') = 0, 'ALTER TABLE purchase_fulfillment ADD COLUMN estimated_packed_weight_grams INT NULL', 'SELECT 1');
+PREPARE schema_update FROM @sql;
+EXECUTE schema_update;
+DEALLOCATE PREPARE schema_update;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_fulfillment' AND column_name = 'charged_shipping_fee_jpy') = 0, 'ALTER TABLE purchase_fulfillment ADD COLUMN charged_shipping_fee_jpy BIGINT NULL', 'SELECT 1');
+PREPARE schema_update FROM @sql;
+EXECUTE schema_update;
+DEALLOCATE PREPARE schema_update;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_fulfillment' AND column_name = 'actual_packed_weight_grams') = 0, 'ALTER TABLE purchase_fulfillment ADD COLUMN actual_packed_weight_grams INT NULL', 'SELECT 1');
+PREPARE schema_update FROM @sql;
+EXECUTE schema_update;
+DEALLOCATE PREPARE schema_update;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_fulfillment' AND column_name = 'extra_shipping_fee_jpy') = 0, 'ALTER TABLE purchase_fulfillment ADD COLUMN extra_shipping_fee_jpy BIGINT NOT NULL DEFAULT 0', 'SELECT 1');
+PREPARE schema_update FROM @sql;
+EXECUTE schema_update;
+DEALLOCATE PREPARE schema_update;
+SET @sql = IF((SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'purchase_fulfillment' AND column_name = 'extra_payment_status') = 0, 'ALTER TABLE purchase_fulfillment ADD COLUMN extra_payment_status VARCHAR(20) NOT NULL DEFAULT ''NOT_REQUIRED''', 'SELECT 1');
+PREPARE schema_update FROM @sql;
+EXECUTE schema_update;
+DEALLOCATE PREPARE schema_update;

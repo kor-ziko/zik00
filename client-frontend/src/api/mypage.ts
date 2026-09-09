@@ -5,7 +5,6 @@ export type MypageSummary = {
   deliveryTrackingCount: number;
   inquiryCount: number;
   couponCount: number;
-  depositBalance: number;
   rewardPoint: number;
   memberNickname: string;
 };
@@ -17,6 +16,7 @@ export type MypageProfile = {
   mobilePhone: string;
   email: string;
   alarmConsent: boolean;
+  referralId: string;
 };
 
 export type Purchase = {
@@ -26,6 +26,8 @@ export type Purchase = {
   paymentAmount: number;
   orderStatus: string;
   orderedDate: string;
+  imageUrl: string | null;
+  trackingNumber: string | null;
 };
 
 export type Coupon = {
@@ -73,7 +75,7 @@ export type Dashboard = {
 };
 
 export type ProfileData = { profile: MypageProfile; addresses: DeliveryAddress[] };
-export type ProfileUpdatePayload = MypageProfile;
+export type ProfileUpdatePayload = Omit<MypageProfile, 'referralId'>;
 export type AddressUpdatePayload = {
   addressName: string;
   receiverName: string;
@@ -84,7 +86,7 @@ export type AddressUpdatePayload = {
   detailAddress: string;
   defaultAddress: boolean;
 };
-export type MypageSection = 'home' | 'orders' | 'deliveries' | 'inquiries' | 'coupons' | 'deposits' | 'profile';
+export type MypageSection = 'home' | 'orders' | 'deliveries' | 'inquiries' | 'coupons' | 'profile';
 export type SectionData = Purchase[] | InquiryThread[] | Coupon[] | MypageSummary | ProfileData;
 
 const requestsInFlight = new Map<string, Promise<unknown>>();

@@ -5,12 +5,14 @@ import { useAuthMemory } from '../../auth/AuthMemory';
 import { currentRelativeUrl, loginHref } from '../../auth/authNavigation';
 import { products } from '../../data';
 import { useOperatingExchangeRate } from '../../hooks/useOperatingExchangeRate';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
 import { useLocale } from '../../locale';
 
 function ProductSection() {
   const { copy } = useLocale();
   const { accessSessionActive } = useAuthMemory();
   const { toJpy } = useOperatingExchangeRate();
+  const { format: formatDisplayPrice } = useDisplayCurrency();
   const [favoriteIds, setFavoriteIds] = useState<Set<number | string>>(() => new Set());
   const [savingFavoriteIds, setSavingFavoriteIds] = useState<Set<string>>(() => new Set());
 
@@ -116,9 +118,9 @@ function ProductSection() {
               <p className="product-category">{product.category}</p>
               <h3>{product.name}</h3>
               <div className="price-row">
-                <strong>{priceJpy === null ? '엔화 환산 중' : `¥${priceJpy.toLocaleString('ja-JP')}`}</strong>
+                <strong>{priceJpy === null ? '환율 계산 중' : formatDisplayPrice(priceJpy, 'JPY') ?? '환율 계산 중'}</strong>
                 {sourceCurrency === 'KRW' && <small className="product-source-price">(₩{product.price.toLocaleString('ko-KR')})</small>}
-                {originalPriceJpy !== null && <del>¥{originalPriceJpy.toLocaleString('ja-JP')}</del>}
+                {originalPriceJpy !== null && <del>{formatDisplayPrice(originalPriceJpy, 'JPY') ?? '환율 계산 중'}</del>}
               </div>
               <p className="shipping-note">예상 국제배송비는 결제 시 반영</p>
             </a>

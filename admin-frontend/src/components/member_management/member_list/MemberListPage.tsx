@@ -28,13 +28,13 @@ export function MemberListPage() {
     finally { setSubmitting(false); }
   };
   return <section className="admin-page">
-    <MemberPageHeader title="회원리스트" description="가입 회원의 기본 정보와 주문·포인트·예치금 현황을 확인합니다." />
+    <MemberPageHeader title="회원리스트" description="가입 회원의 기본 정보와 주문·포인트 현황을 확인합니다." />
     <div className="member-toolbar"><label className="admin-search-box"><Search size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="아이디, 이름, 닉네임으로 검색"/></label><span>총 {filtered.length.toLocaleString()}명</span></div>
     {message && <p className="member-message error">{message}</p>}
-    <div className="member-table-panel"><table className="member-data-table"><thead><tr><th>회원</th><th>아이디</th><th>연락처</th><th>가입일</th><th>주문</th><th>적립포인트</th><th>예치금</th><th>상태</th><th>관리</th></tr></thead><tbody>
-      {loading && <tr><td colSpan={9} className="member-empty">불러오는 중</td></tr>}
-      {!loading && filtered.map((item) => <tr key={item.id}><td><strong>{item.name || '-'}</strong><small>{item.nickname || item.email || '-'}</small></td><td>{item.loginId || '-'}</td><td>{item.phone || '-'}</td><td>{date(item.joinedDate)}</td><td>{item.completedOrderCount.toLocaleString()}건</td><td>{item.rewardPoint.toLocaleString()}P</td><td>{item.depositBalance.toLocaleString()}원</td><td><span className={`member-status ${item.status.toLowerCase()}`}>{status(item.status)}</span></td><td><button className="member-withdraw-button" type="button" onClick={() => { setWithdrawing(item); setConfirmation(''); }}><UserX size={14}/>탈퇴 처리</button></td></tr>)}
-      {!loading && filtered.length === 0 && <tr><td colSpan={9} className="member-empty">검색 결과가 없습니다.</td></tr>}
+    <div className="member-table-panel"><table className="member-data-table"><thead><tr><th>회원</th><th>아이디</th><th>연락처</th><th>가입일</th><th>주문</th><th>적립포인트</th><th>상태</th><th>관리</th></tr></thead><tbody>
+      {loading && <tr><td colSpan={8} className="member-empty">불러오는 중</td></tr>}
+      {!loading && filtered.map((item) => <tr key={item.id}><td><strong>{item.name || '-'}</strong><small>{item.nickname || item.email || '-'}</small></td><td>{item.loginId || '-'}</td><td>{item.phone || '-'}</td><td>{date(item.joinedDate)}</td><td>{item.completedOrderCount.toLocaleString()}건</td><td>{item.rewardPoint.toLocaleString()}P</td><td><span className={`member-status ${item.status.toLowerCase()}`}>{status(item.status)}</span></td><td><button className="member-withdraw-button" type="button" onClick={() => { setWithdrawing(item); setConfirmation(''); }}><UserX size={14}/>탈퇴 처리</button></td></tr>)}
+      {!loading && filtered.length === 0 && <tr><td colSpan={8} className="member-empty">검색 결과가 없습니다.</td></tr>}
     </tbody></table></div>
     {withdrawing && <div className="admin-member-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) closeWithdrawal(); }}>
       <div className="admin-member-modal" role="dialog" aria-modal="true" aria-labelledby="member-withdraw-title">

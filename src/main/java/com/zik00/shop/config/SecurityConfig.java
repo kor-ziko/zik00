@@ -83,7 +83,7 @@ public class SecurityConfig {
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                         .ignoringRequestMatchers(
-                                "/logout", "/api/payment/sbps/callback", "/api/payment/sbps/return/**"
+                                "/logout", "/api/payment/eximbay/status", "/api/payment/eximbay/return"
                         )
                 )
                 .authorizeHttpRequests(authorize -> authorize
@@ -95,6 +95,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/login", "/oauth2/**", "/login/oauth2/**",
                                 "/api/japan-postal-codes",
+                                "/api/client-context",
                                 "/api/product-images/proxy",
                                 "/api/products/**",
                                 "/api/product-links/**",
@@ -104,7 +105,7 @@ public class SecurityConfig {
                                 "/api/reviews",
                                 "/api/notices/**",
                                 "/api/registration-terms",
-                                "/api/payment/sbps/callback", "/api/payment/sbps/return/**",
+                                "/api/payment/eximbay/status", "/api/payment/eximbay/return",
                                 "/api/auth/csrf", "/api/auth/refresh", "/api/auth/oauth/complete",
                                 "/logout", "/error"
                         ).permitAll()
@@ -163,7 +164,9 @@ public class SecurityConfig {
                         JwtAuthenticationFilter.class
                 )
                 .addFilterBefore(
-                        new AllowedOriginFilter(webClientOrigins.allowedOrigins()),
+                        new AllowedOriginFilter(
+                                webClientOrigins.allowedOrigins(), webClientOrigins.allowedOriginPatterns()
+                        ),
                         LogoutFilter.class
                 );
 
@@ -191,6 +194,7 @@ public class SecurityConfig {
     private CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(webClientOrigins.allowedOrigins());
+        configuration.setAllowedOriginPatterns(webClientOrigins.allowedOriginPatterns());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of(
                 "Accept", "Authorization", "Content-Type", "X-XSRF-TOKEN"

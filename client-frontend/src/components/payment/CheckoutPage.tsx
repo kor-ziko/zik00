@@ -8,29 +8,38 @@ import ShieldCheck from 'lucide-react/dist/esm/icons/shield-check.js';
 import WalletCards from 'lucide-react/dist/esm/icons/wallet-cards.js';
 import { useEffect, useMemo, useState } from 'react';
 import { getMypageSection, type DeliveryAddress, type ProfileData } from '../../api/mypage';
-import { preparePayment, startPayment, type PaymentPrepareResponse } from '../../api/payment';
+import { preparePayment, simulatePaymentResult, startPayment, type PaymentPrepareResponse } from '../../api/payment';
 import { ShoppingAuthRequiredError } from '../../api/shopping';
 import { loginHref } from '../../auth/authNavigation';
+import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
 import SiteFooter from '../layout/SiteFooter';
 import SiteHeader from '../layout/SiteHeader';
+
+declare global {
+  interface Window {
+    EXIMBAY?: { request_pay: (request: Record<string, unknown>) => void };
+  }
+}
+
+function loadEximbaySdk(src: string) {
+  if (window.EXIMBAY) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+    const script = existing || Object.assign(document.createElement('script'), { src, async: true });
+    script.addEventListener('load', () => resolve(), { once: true });
+    script.addEventListener('error', () => reject(new Error('엑심베이 결제창을 불러오지 못했습니다.')), { once: true });
+    if (!existing) document.head.appendChild(script);
+  });
+}
 
 function selectedCartIds() {
   const raw = new URLSearchParams(window.location.search).get('items') || '';
   return [...new Set(raw.split(',').map(Number).filter((value) => Number.isInteger(value) && value > 0))];
 }
 
-function formatPrice(value: number, currency: 'KRW' | 'JPY') {
-  return new Intl.NumberFormat(currency === 'KRW' ? 'ko-KR' : 'ja-JP', {
-    style: 'currency', currency, maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatCustomsAmount(value: number, order: PaymentPrepareResponse) {
-  if (!order.customsFinalizationRequired) return formatPrice(value, order.currency);
-  return value > 0 ? `${formatPrice(value, order.currency)} + 미확정` : '통관 시 확정';
-}
-
 function CheckoutPage() {
+  const { currency: displayCurrency, format: formatDisplayPrice } = useDisplayCurrency();
+  const displayPrice = (value: number, currency: 'KRW' | 'JPY') => formatDisplayPrice(value, currency) ?? '환율 계산 중';
   const cartItemIds = useMemo(selectedCartIds, []);
   const [addresses, setAddresses] = useState<DeliveryAddress[]>([]);
   const [addressId, setAddressId] = useState<number | null>(null);
@@ -80,28 +89,32 @@ function CheckoutPage() {
   const requestPayment = async () => {
     if (!order || !agreed || !paymentMethod || paying) return;
     if (!order.paymentEnabled) {
-      setError('SBPS 계약 정보 또는 공개 콜백 주소 설정이 완료되지 않았습니다.');
+      setError('엑심베이 계약 정보 또는 공개 콜백 주소 설정이 완료되지 않았습니다.');
       return;
     }
     setPaying(true);
     setError('');
     try {
       const response = await startPayment(order.paymentId, paymentMethod);
-      const form = document.createElement('form');
-      form.method = 'POST';
-      form.action = response.requestUrl;
-      form.acceptCharset = 'Shift_JIS';
-      Object.entries(response.fields).forEach(([name, value]) => {
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = name;
-        input.value = value;
-        form.appendChild(input);
-      });
-      document.body.appendChild(form);
-      form.submit();
+      await loadEximbaySdk(response.sdkUrl);
+      if (!window.EXIMBAY) throw new Error('엑심베이 결제 모듈을 시작하지 못했습니다.');
+      window.EXIMBAY.request_pay(response.request);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '결제를 완료하지 못했습니다.');
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const testPayment = async (result: 'success' | 'failure') => {
+    if (!order || paying) return;
+    setPaying(true);
+    setError('');
+    try {
+      const response = await simulatePaymentResult(order.paymentId, result);
+      window.location.assign(response.redirectUrl);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '테스트 결제 결과를 처리하지 못했습니다.');
       setPaying(false);
     }
   };
@@ -130,7 +143,7 @@ function CheckoutPage() {
               <section className="checkout-section">
                 <div className="checkout-section-title"><PackageCheck size={19} /><h2>주문 상품</h2><span>{order.items.length}건</span></div>
                 <div className="checkout-product-list">
-                  {order.items.map((item) => <article key={item.cartItemId}><img src={item.imageUrl || '/assets/product-shoes.webp'} alt={item.productName} /><div><small>{item.brand || '브랜드 정보 없음'}</small><h3>{item.productName}</h3>{Object.keys(item.selectedOptions).length ? <p>{Object.entries(item.selectedOptions).map(([name, value]) => `${name}: ${value}`).join(' / ')}</p> : <p>단일 상품</p>}<span>수량 {item.quantity}개</span></div><strong>{formatPrice(item.subtotal, order.currency)}</strong></article>)}
+                  {order.items.map((item) => <article key={item.cartItemId}><img src={item.imageUrl || '/assets/product-shoes.webp'} alt={item.productName} /><div><small>{item.brand || '브랜드 정보 없음'}</small><h3>{item.productName}</h3>{Object.keys(item.selectedOptions).length ? <p>{Object.entries(item.selectedOptions).map(([name, value]) => `${name}: ${value}`).join(' / ')}</p> : <p>단일 상품</p>}<span>수량 {item.quantity}개</span></div><strong>{displayPrice(item.subtotal, order.currency)}</strong></article>)}
                 </div>
               </section>
 
@@ -138,7 +151,7 @@ function CheckoutPage() {
                 <div className="checkout-section-title"><CreditCard size={19} /><h2>결제수단</h2></div>
                 <div className="checkout-payment-methods" role="radiogroup" aria-label="결제수단 선택">
                   {order.paymentMethods.map((method) => {
-                    const MethodIcon = method.code === 'credit3d2' ? CreditCard : method.code === 'paypay' ? Smartphone : WalletCards;
+                    const MethodIcon = method.code === 'P000' ? CreditCard : method.code === 'P354' ? Smartphone : WalletCards;
                     return <label className={paymentMethod === method.code ? 'is-selected' : ''} key={method.code}>
                       <input type="radio" name="paymentMethod" value={method.code} checked={paymentMethod === method.code} onChange={() => setPaymentMethod(method.code)} />
                       <MethodIcon size={23} />
@@ -148,28 +161,29 @@ function CheckoutPage() {
                   })}
                 </div>
                 {!order.paymentMethods.length && <p className="checkout-config-notice">사용 가능한 결제수단이 등록되지 않았습니다.</p>}
-                <p className="checkout-provider-note">선택한 결제수단의 SBPS 보안 결제화면으로 이동합니다.</p>
-                {!order.paymentEnabled && <p className="checkout-config-notice">SBPS 계약 정보와 공개 콜백 주소를 등록하면 실제 결제창이 열립니다.</p>}
+                <p className="checkout-provider-note">선택한 결제수단의 엑심베이 보안 결제화면으로 이동합니다.</p>
+                {!order.paymentEnabled && <p className="checkout-config-notice">엑심베이 계약 정보와 공개 콜백 주소를 등록하면 실제 결제창이 열립니다.</p>}
+                {order.testSimulationEnabled && <div className="checkout-test-payment">
+                  <strong>개발용 결제 결과 테스트</strong>
+                  <span>실제 결제 없이 결과 화면과 주문 저장을 확인합니다.</span>
+                  <div><button type="button" disabled={paying} onClick={() => testPayment('success')}>성공 테스트</button><button type="button" disabled={paying} onClick={() => testPayment('failure')}>실패 테스트</button></div>
+                </div>}
               </section>
             </div>
 
             <aside className="checkout-summary">
               <h2>최종 결제 금액</h2><dl>
-                <div><dt>상품 금액</dt><dd>{formatPrice(order.productAmount, order.currency)}</dd></div>
-                <div><dt>국내 배송비</dt><dd>{formatPrice(order.domesticShippingFee, order.currency)}</dd></div>
-                {order.agencyFee > 0 && <div><dt>구매대행 수수료</dt><dd>{formatPrice(order.agencyFee, order.currency)}</dd></div>}
-                <div><dt>예상 국제배송비 <small>(관부가세 미포함)</small></dt><dd>{formatPrice(order.estimatedShippingFee, order.currency)}</dd></div>
-                <div><dt>예상 관세</dt><dd>{formatCustomsAmount(order.estimatedDuty, order)}</dd></div>
-                <div><dt>예상 일본 소비세</dt><dd>{formatCustomsAmount(order.estimatedConsumptionTax, order)}</dd></div>
-                <div><dt>예상 관부가세 합계</dt><dd>{formatCustomsAmount(order.estimatedImportCharges, order)}</dd></div>
+                <div><dt>상품 금액</dt><dd>{displayPrice(order.productAmount, order.currency)}</dd></div>
+                <div><dt>국내 배송비</dt><dd>{displayPrice(order.domesticShippingFee, order.currency)}</dd></div>
+                {order.agencyFee > 0 && <div><dt>구매대행 수수료</dt><dd>{displayPrice(order.agencyFee, order.currency)}</dd></div>}
+                <div><dt>예상 국제배송비</dt><dd>{displayPrice(order.estimatedShippingFee, order.currency)}</dd></div>
               </dl>
-              <p className="checkout-config-notice">예상 국제배송비 범위 {formatPrice(order.estimatedShippingMin, order.currency)}~{formatPrice(order.estimatedShippingMax, order.currency)} · 국제배송비에는 관부가세가 포함되지 않습니다. 실측 배송비 차액은 입고 후 추가 청구 또는 환불됩니다.</p>
-              <p className="checkout-config-notice">{order.customsFinalizationRequired
-                ? '계산 가능한 예상 관부가세만 결제 금액에 포함되었습니다. 확정되지 않은 품목의 관부가세는 통관 후 추가 정산됩니다.'
-                : '표시된 예상 관부가세가 최종 결제 금액에 포함되어 있습니다.'}</p>
-              <div className="checkout-total"><span>결제 금액</span><strong>{formatPrice(order.totalAmount, order.currency)}</strong></div>
+              <p className="checkout-config-notice">예상 국제배송비 범위 {displayPrice(order.estimatedShippingMin, order.currency)}~{displayPrice(order.estimatedShippingMax, order.currency)} · 실측 배송비 차액은 입고 후 추가 청구 또는 환불됩니다.</p>
+              <p className="checkout-config-notice">일본 수입 관세와 소비세는 결제 금액에 포함되지 않으며, 수취인이 통관 또는 배송 과정에서 별도로 납부합니다.</p>
+              <div className="checkout-total"><span>결제 금액</span><strong>{displayPrice(order.totalAmount, order.currency)}</strong></div>
+              {displayCurrency !== order.currency && <p className="checkout-config-notice">실제 결제 통화: {new Intl.NumberFormat('ja-JP', { style: 'currency', currency: order.currency, maximumFractionDigits: 0 }).format(order.totalAmount)}</p>}
               <label className="checkout-agreement"><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /><span>주문 내용과 결제 정보를 확인했으며 구매에 동의합니다.</span></label>
-              <button type="button" disabled={!agreed || !paymentMethod || paying} onClick={requestPayment}><Check size={18} />{paying ? '결제창 연결 중' : `${formatPrice(order.totalAmount, order.currency)} 결제하기`}</button>
+              <button type="button" disabled={!agreed || !paymentMethod || paying} onClick={requestPayment}><Check size={18} />{paying ? '결제창 연결 중' : `${displayPrice(order.totalAmount, order.currency)} 결제하기`}</button>
               <small><ShieldCheck size={15} />결제 완료 여부와 금액은 서버에서 다시 확인합니다.</small>
             </aside>
           </div>

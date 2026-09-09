@@ -1,0 +1,161 @@
+package com.zik00.shop.service.payment;
+
+import com.zik00.shop.dto.payment.PaymentMethodResponse;
+import com.zik00.shop.dto.payment.PaymentStartResponse;
+import java.math.BigDecimal;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@Component
+public class EximbayGateway {
+    private static final Duration TIMEOUT = Duration.ofSeconds(8);
+
+    private final EximbayProperties properties;
+    private final ObjectMapper objectMapper;
+    private final RestClient restClient;
+
+    public EximbayGateway(EximbayProperties properties, ObjectMapper objectMapper) {
+        this.properties = properties;
+        this.objectMapper = objectMapper;
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(TIMEOUT);
+        requestFactory.setReadTimeout(TIMEOUT);
+        this.restClient = RestClient.builder()
+                .baseUrl(properties.apiBaseUrl())
+                .requestFactory(requestFactory)
+                .defaultHeader(HttpHeaders.AUTHORIZATION, basicAuthorization(properties.apiKey()))
+                .build();
+    }
+
+    public boolean configured() { return properties.configured(); }
+    public boolean testSimulationEnabled() { return properties.testSimulationEnabled(); }
+
+    public List<PaymentMethodResponse> paymentMethods() {
+        return properties.paymentMethods().stream()
+                .map(method -> new PaymentMethodResponse(method.code(), method.label(), method.description()))
+                .toList();
+    }
+
+    public PaymentStartResponse createRequest(
+            PendingPaymentStore.PendingPayment pending,
+            String requestedPaymentMethod,
+            String buyerName,
+            String buyerEmail
+    ) {
+        if (!configured()) throw bad("엑심베이 결제 설정이 완료되지 않았습니다.");
+        EximbayPaymentMethod method = EximbayPaymentMethod.fromCode(requestedPaymentMethod)
+                .filter(properties.paymentMethods()::contains)
+                .orElseThrow(() -> bad("사용할 수 없는 결제수단입니다."));
+        if (clean(buyerEmail).isBlank()) throw bad("결제에 사용할 이메일을 회원정보에 등록해주세요.");
+
+        Map<String, Object> request = new LinkedHashMap<>();
+        request.put("payment", Map.of(
+                "transaction_type", "PAYMENT",
+                "order_id", pending.paymentId(),
+                "currency", pending.currency(),
+                "amount", String.valueOf(pending.totalAmount()),
+                "lang", "JP",
+                "payment_method", method.code()
+        ));
+        request.put("merchant", Map.of("mid", properties.mid()));
+        request.put("buyer", Map.of(
+                "name", fallback(clean(buyerName), "member" + pending.memberId()),
+                "email", clean(buyerEmail)
+        ));
+        request.put("url", Map.of(
+                "return_url", endpoint("/api/payment/eximbay/return"),
+                "status_url", endpoint("/api/payment/eximbay/status")
+        ));
+        request.put("settings", Map.of("display_type", "R", "autoclose", "Y"));
+
+        JsonNode ready = post("/v1/payments/ready", request);
+        if (!"0000".equals(ready.path("rescode").asString()) || ready.path("fgkey").asString().isBlank()) {
+            throw bad("엑심베이 결제 준비에 실패했습니다: " + ready.path("resmsg").asString("Unknown error"));
+        }
+        request.put("fgkey", ready.path("fgkey").asString());
+        return new PaymentStartResponse(properties.sdkUrl(), request);
+    }
+
+    public Result verify(String rawParameters) {
+        if (!configured()) throw bad("엑심베이 결제 설정이 완료되지 않았습니다.");
+        if (rawParameters == null || rawParameters.isBlank()) throw bad("엑심베이 결제 결과가 비어 있습니다.");
+        JsonNode verification = post("/v1/payments/verify", Map.of("data", rawParameters));
+        if (!"0000".equals(verification.path("rescode").asString())) {
+            throw bad("엑심베이 결제 결과 검증에 실패했습니다.");
+        }
+
+        Map<String, String> fields = parseQuery(rawParameters);
+        long amount;
+        try {
+            amount = new BigDecimal(fields.getOrDefault("amount", "")).longValueExact();
+        } catch (ArithmeticException | NumberFormatException exception) {
+            throw bad("엑심베이 결제 금액이 올바르지 않습니다.");
+        }
+        PaymentState state = "0000".equals(fields.get("rescode")) ? PaymentState.PAID : PaymentState.FAILED;
+        return new Result(
+                fields.getOrDefault("order_id", ""), amount,
+                fields.getOrDefault("currency", ""), state,
+                fields.getOrDefault("resmsg", "")
+        );
+    }
+
+    public String clientResultUrl(String paymentId, PaymentState state, String message) {
+        return properties.clientBaseUrl() + "/checkout/complete?paymentId=" + url(paymentId)
+                + "&status=" + state.name().toLowerCase(Locale.ROOT)
+                + (message == null || message.isBlank() ? "" : "&message=" + url(message));
+    }
+
+    private JsonNode post(String path, Object body) {
+        try {
+            String response = restClient.post().uri(path).body(body).retrieve().body(String.class);
+            return objectMapper.readTree(response == null ? "{}" : response);
+        } catch (RestClientException | JacksonException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "엑심베이 서버에 연결하지 못했습니다.", exception);
+        }
+    }
+
+    private String endpoint(String path) { return properties.callbackBaseUrl() + path; }
+
+    private static Map<String, String> parseQuery(String query) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        for (String pair : query.split("&")) {
+            int separator = pair.indexOf('=');
+            String name = separator < 0 ? pair : pair.substring(0, separator);
+            String value = separator < 0 ? "" : pair.substring(separator + 1);
+            fields.put(decode(name), decode(value));
+        }
+        return fields;
+    }
+
+    private static String basicAuthorization(String apiKey) {
+        return "Basic " + Base64.getEncoder().encodeToString((clean(apiKey) + ":").getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String decode(String value) { return URLDecoder.decode(value, StandardCharsets.UTF_8); }
+    private static String url(String value) { return java.net.URLEncoder.encode(clean(value), StandardCharsets.UTF_8); }
+    private static String clean(String value) { return value == null ? "" : value.strip(); }
+    private static String fallback(String value, String fallback) { return value.isBlank() ? fallback : value; }
+
+    private ResponseStatusException bad(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+
+    public record Result(String paymentId, long amount, String currency, PaymentState state, String message) {}
+    public enum PaymentState { PAID, FAILED }
+}

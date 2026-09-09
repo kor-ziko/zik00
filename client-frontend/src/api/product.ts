@@ -9,18 +9,10 @@ export type LandedPriceEstimate = {
   convertedLocalDistributionFee: number;
   agencyFee: number;
   payableNow: number;
-  customsExchangeRate: number;
-  customsRateFrom: string | null;
-  customsRateTo: string | null;
-  customsValue: number;
-  dutyRate: number | null;
-  estimatedDuty: number | null;
-  estimatedConsumptionTax: number | null;
-  estimatedImportCharges: number | null;
-  estimatedTotalCost: number | null;
-  customsStatus: 'ESTIMATED' | 'GENERAL_TARIFF_ESTIMATED' | 'EXEMPT_ESTIMATE' | 'HS_CODE_REQUIRED' | 'RATE_UNAVAILABLE';
-  staleCustomsData: boolean;
   internationalShippingStatus: string;
+  productWeightGrams: number | null;
+  packagingWeightGrams: number;
+  weightEstimated: boolean;
   estimatedWeightMinGrams: number;
   estimatedWeightMaxGrams: number;
   estimatedInternationalShippingMin: number;
@@ -28,8 +20,6 @@ export type LandedPriceEstimate = {
   estimatedInternationalShippingFee: number;
   estimatedTotalCostMin: number | null;
   estimatedTotalCostMax: number | null;
-  hsCodeCandidate: string;
-  customsClassificationMethod: 'RULE' | 'AI_ASSISTED';
   shippingEstimationBasis: string;
   notices: string[];
 };
@@ -41,6 +31,12 @@ export type OperatingExchangeRate = {
   customsRateFrom: string | null;
   customsRateTo: string | null;
   stale: boolean;
+};
+
+export type DisplayExchangeRates = {
+  targetCurrency: string;
+  effectiveDate: string;
+  rates: Record<'KRW' | 'JPY', number>;
 };
 
 export type DeliveryEstimate = {
@@ -58,6 +54,12 @@ export type DeliveryEstimate = {
 let operatingRateCache: OperatingExchangeRate | null = null;
 let operatingRateRequest: Promise<OperatingExchangeRate> | null = null;
 
+export class ProductUrlResolutionError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export function getOperatingExchangeRate() {
   if (operatingRateCache) return Promise.resolve(operatingRateCache);
   if (!operatingRateRequest) {
@@ -73,6 +75,14 @@ export function getOperatingExchangeRate() {
       .finally(() => { operatingRateRequest = null; });
   }
   return operatingRateRequest;
+}
+
+export async function getDisplayExchangeRates(targetCurrency: string) {
+  const response = await fetch(`/api/products/pricing/display-rates?target=${encodeURIComponent(targetCurrency)}`, {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error('표시 환율을 불러오지 못했습니다.');
+  return response.json() as Promise<DisplayExchangeRates>;
 }
 
 export async function getProductDetail(productId: string, signal?: AbortSignal) {
@@ -115,13 +125,14 @@ export async function resolveProductUrl(url: string) {
     const error = contentType.includes('json')
       ? await response.json().catch(() => ({})) as { detail?: string; message?: string; messages?: string[] }
       : {};
-    throw new Error(
+    throw new ProductUrlResolutionError(
       error.messages?.find(Boolean)
       || error.detail
       || error.message
       || (response.status === 400
         ? '올바른 상품 URL을 입력해 주세요.'
         : '이 URL에서는 상품 정보를 가져오지 못했습니다.'),
+      response.status,
     );
   }
   return response.json() as Promise<{ productId: string }>;
@@ -134,6 +145,7 @@ export async function getLandedPriceEstimate(input: {
   currency: 'KRW' | 'JPY';
   quantity: number;
   localDistributionFee: number;
+  productWeightGrams?: number | null;
 }, signal?: AbortSignal) {
   const csrf = await getCsrfToken();
   const response = await fetch('/api/products/pricing/estimate', {
@@ -146,6 +158,6 @@ export async function getLandedPriceEstimate(input: {
     body: JSON.stringify(input),
     signal,
   });
-  if (!response.ok) throw new Error('예상 관부가세를 계산하지 못했습니다.');
+  if (!response.ok) throw new Error('예상 결제 금액을 계산하지 못했습니다.');
   return response.json() as Promise<LandedPriceEstimate>;
 }

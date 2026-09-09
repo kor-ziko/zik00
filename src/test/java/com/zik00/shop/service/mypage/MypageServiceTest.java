@@ -16,6 +16,7 @@ import com.zik00.shop.repository.InquiryCommentRepository;
 import com.zik00.shop.repository.InquiryImageRepository;
 import com.zik00.shop.repository.InquiryRepository;
 import com.zik00.shop.repository.PurchaseRepository;
+import com.zik00.shop.repository.PurchaseFulfillmentRepository;
 import com.zik00.shop.service.auth.AuthenticatedUserService;
 import java.time.LocalDate;
 import java.util.List;
@@ -38,6 +39,7 @@ class MypageServiceTest {
                 deliveryAddressRepository,
                 couponRepository,
                 purchaseRepository,
+                mock(PurchaseFulfillmentRepository.class),
                 inquiryRepository,
                 inquiryCommentRepository,
                 inquiryCommentImageRepository,

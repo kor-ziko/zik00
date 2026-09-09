@@ -20,6 +20,7 @@ final class ShoppingMallProductExtractor {
 
         String name = firstText(document, selectors.nameSelectors());
         String brand = firstText(document, selectors.brandSelectors());
+        if (brand.length() > 80) brand = "";
         String description = meta(document, "og:description");
         Long price = firstPositive(
                 firstPrice(document, selectors.priceSelectors()),
@@ -33,7 +34,7 @@ final class ShoppingMallProductExtractor {
         List<ExtractedProductOption> options = options(document);
 
         return new ExtractedProductMetadata(
-                name, brand, description, price, originalPrice, "KRW", null,
+                name, brand, description, price, originalPrice, "KRW", null, null,
                 images.isEmpty() ? "" : images.getFirst(), images, options, List.of()
         );
     }
@@ -64,7 +65,7 @@ final class ShoppingMallProductExtractor {
         if (host.endsWith("naver.com")) {
             return new MallSelectors(
                     "meta[property=og:title], h1, [class*=product_name], [class*=ProductName]",
-                    "[class*=brand], [class*=Brand]",
+                    "meta[property=product:brand], [data-testid*=brand], [class*=brandName], [class*=brand_name]",
                     "meta[property=product:price:amount], meta[property=og:price:amount], [itemprop=price], "
                             + "[class*=lowestPrice], [class*=sale_price], [class*=salePrice], [class*=price_num], "
                             + "[class*=priceValue], [data-testid*=price]",

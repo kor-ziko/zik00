@@ -88,15 +88,12 @@ REDIS_PASSWORD=
 
 # URL 상품 가져오기 설정
 
-클라이언트는 키워드 상품 검색을 제공하지 않고 사용자가 입력한 상품 URL만 처리한다. 로컬 브라우저와 선택적인 Browserless·Bright Data로 해당 URL을 열고, JSON-LD와 메타데이터를 우선 읽은 뒤 로컬 Ollama가 옵션과 상세 설명을 보완한다. 상품 상세는 최신 1일·백업 90일 동안 Redis에 저장한다.
+클라이언트는 키워드 상품 검색을 제공하지 않고 사용자가 입력한 상품 URL만 처리한다. 로컬 요청과 선택적인 Browserless·Bright Data로 해당 URL을 열고, JSON-LD·메타데이터·렌더링된 화면에서 상품 정보를 추출한다. 상품명, 가격, 대표 이미지를 확인하지 못하면 구매대행 신청 페이지로 이동한다. 상품 상세는 최신 1일·백업 90일 동안 Redis에 저장한다.
 
 ```properties
 PRODUCT_DETAIL_CACHE_TTL=P1D
 PRODUCT_DETAIL_BACKUP_CACHE_TTL=P90D
 
-PRODUCT_AI_PROVIDER=ollama
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:7b
 PRODUCT_BROWSER_RENDERING_ENABLED=true
 
 # 로컬 브라우저가 페이지를 읽지 못할 때만 사용한다.
@@ -112,28 +109,38 @@ BRIGHT_DATA_ZONE=web_unlocker1
 BRIGHT_DATA_COUNTRY=kr
 ```
 
-Ollama 모델 준비 명령은 `ollama pull qwen2.5:7b`이다.
+상품 정보 추출과 결제 금액 계산에는 AI를 사용하지 않는다.
 
-# 일본 결제 설정
+# Cloudflare Quick Tunnel
 
-클라이언트 주문서는 SB Payment Service의 링크형 결제를 사용하며 결제 통화는 JPY이다. 사용자는 주문서에서 계약된 결제수단을 먼저 선택하고, SBPS는 선택한 결제수단의 보안 결제화면을 바로 표시한다. 결제 결과는 브라우저 응답만 신뢰하지 않고 SBPS의 해시 서명을 백엔드에서 검증한다.
+Quick Tunnel의 임시 주소에서 백엔드 API를 호출하려면 다음 출처 패턴을 설정하고 백엔드를 다시 시작한다.
 
 ```properties
-SBPS_ENABLED=true
-SBPS_MERCHANT_ID=
-SBPS_SERVICE_ID=
-SBPS_HASH_KEY=
-SBPS_REQUEST_URL=
+SHOP_ALLOWED_ORIGIN_PATTERNS=https://*.trycloudflare.com
+```
 
-# SBPS에서 계약 및 승인된 결제수단만 쉼표로 등록한다.
-# credit3d2=3D Secure 카드, paypay=PayPay, paypal=PayPal
-SBPS_PAYMENT_METHODS=credit3d2,paypay,rakutenv2,paypal
+# 해외 결제 설정
+
+클라이언트 주문서는 엑심베이 JavaScript SDK 결제를 사용하며 결제 통화는 JPY이다. 결제 결과는 브라우저 응답만 신뢰하지 않고 엑심베이 결제 검증 API로 확인한 뒤 주문을 저장한다.
+
+```properties
+EXIMBAY_ENABLED=true
+EXIMBAY_MODE=test
+EXIMBAY_MID=1849705C64
+EXIMBAY_API_KEY=test_1849705C642C217E0B2D
+
+# 공개 테스트 MID에서는 P000만 사용하고, 운영 계약 후 승인된 결제수단을 추가한다.
+# P000=카드, P001=PayPal, P198=Apple Pay, P354=PayPay
+EXIMBAY_PAYMENT_METHODS=P000
+
+# 개발 중에만 성공/실패 시뮬레이션 버튼을 표시한다. 운영 배포 전 반드시 false로 변경한다.
+EXIMBAY_TEST_SIMULATION_ENABLED=true
 
 # 외부에서 HTTPS로 접근 가능한 백엔드 주소. localhost는 사용할 수 없다.
-SBPS_CALLBACK_BASE_URL=https://api.example.com
+EXIMBAY_CALLBACK_BASE_URL=https://api.example.com
 
 # 결제 후 돌아갈 클라이언트 주소
-SBPS_CLIENT_BASE_URL=https://www.example.com
+EXIMBAY_CLIENT_BASE_URL=https://www.example.com
 
 # 한국 원화를 일본 엔으로 바꾸는 운영 적용환율. 비우면 세관 고시환율로 자동 계산한다.
 PAYMENT_KRW_TO_JPY_RATE=
@@ -147,11 +154,8 @@ JAPAN_CUSTOMS_REFRESH_INTERVAL=PT24H
 # 앱 시작 후 첫 관세청 자료 확인까지 기다리는 시간
 JAPAN_CUSTOMS_INITIAL_REFRESH_DELAY=PT1M
 
-# 관세청 자료를 처음 받기 전 임시 고시환율. 비워두면 관부가세를 미계산 처리한다.
+# 일본 세관 환율 자료를 처음 받기 전 임시 원화→엔화 환율
 JAPAN_CUSTOMS_KRW_TO_JPY_RATE=
-
-# 일본 세관의 수입 소비세 계산 기준 페이지
-JAPAN_CUSTOMS_CONSUMPTION_TAX_URL=https://www.customs.go.jp/english/c-answer_e/imtsukan/1111_e.htm
 
 # 구매대행 수수료율. 예: 5%는 0.05
 SHOP_AGENCY_FEE_RATE=0
@@ -160,13 +164,11 @@ SHOP_AGENCY_FEE_RATE=0
 SHOP_DEFAULT_DOMESTIC_SHIPPING_FEE_KRW=3000
 ```
 
-`SBPS_MERCHANT_ID`, `SBPS_SERVICE_ID`, `SBPS_HASH_KEY`, `SBPS_REQUEST_URL`은 SBPS가 시험 또는 운영 환경 구축 후 제공하는 값을 사용한다. `SBPS_CALLBACK_BASE_URL`의 `/api/payment/sbps/callback`과 `/api/payment/sbps/return/*` 경로는 SBPS 서버에서 접근 가능해야 한다. 원화 상품은 `PAYMENT_KRW_TO_JPY_RATE`를 이용해 상품 단가부터 엔화로 올림 환산하며, 필수 설정이 없으면 실제 결제를 시작하지 않는다.
+위 MID와 API 키는 엑심베이가 공개한 테스트용 값이며 실제 금액은 결제되지 않는다. 운영 전환 시 `EXIMBAY_MODE=live`로 바꾸고 계약 후 받은 MID와 `live_` API 키를 넣는다. `EXIMBAY_CALLBACK_BASE_URL`의 `/api/payment/eximbay/status`와 `/api/payment/eximbay/return` 경로는 엑심베이 서버에서 HTTPS로 접근 가능해야 한다. 원화 상품은 `PAYMENT_KRW_TO_JPY_RATE`를 이용해 상품 단가부터 엔화로 올림 환산하며, 필수 설정이 없으면 실제 결제를 시작하지 않는다.
 
-상품 상세의 운영환율은 `PAYMENT_KRW_TO_JPY_RATE`가 있으면 그 값을 우선 사용한다. 비어 있으면 매일 확인한 일본 세관 고시환율에 `PAYMENT_AUTOMATIC_RATE_MARKUP`을 적용해 자동 계산한다. 관부가세 계산용 환율, 간이세율, 일본 소비세율과 공식 출처는 상품 상세에서 저장 자료가 없을 때 즉시 확인하고 앱 시작 1분 후부터 24시간마다 갱신한다. 최신본은 Redis에 캐시하며 날짜별 이력은 `japan_customs_snapshots` 테이블에 저장한다. 공식 사이트 확인에 실패하면 DB의 마지막 정상 자료를 유지하고, 36시간 이상 지난 자료는 화면에 마지막 저장 자료로 표시한다. 테이블은 `db/customs-schema.sql`로 앱 시작 시 안전하게 생성한다.
+상품 상세의 운영환율은 `PAYMENT_KRW_TO_JPY_RATE`가 있으면 그 값을 우선 사용한다. 비어 있으면 매일 확인한 일본 세관 고시환율에 `PAYMENT_AUTOMATIC_RATE_MARKUP`을 적용해 자동 계산한다. 최신 환율 자료는 Redis와 `japan_customs_snapshots` 테이블에 저장하고 공식 사이트 확인에 실패하면 마지막 정상 자료를 유지한다.
 
-관세 품목은 `PRODUCT_AI_PROVIDER=ollama`이고 Ollama가 실행 중이면 AI가 HS 코드 후보와 간이세율 그룹을 제안한다. AI 결과는 신뢰도 0.70 이상일 때만 사용하며 실제 금액은 DB에 저장된 공식 세율로 계산한다. AI가 꺼져 있거나 응답이 불확실하면 규칙 분류로 대체한다. 니트, 신발, 가죽제품처럼 일반세율과 상세 재질 확인이 필요한 품목은 AI가 임의 세율을 만들지 않고 통관 후 확정 대상으로 남긴다.
-
-국내 배송비는 원본 페이지의 구조화 데이터와 배송 문구에서 먼저 가져오고 Ollama가 활성화된 경우 AI 추출로 보완한다. 확인하지 못하면 `SHOP_DEFAULT_DOMESTIC_SHIPPING_FEE_KRW`를 예상값으로 적용한다. 국제배송비는 상품명과 카테고리의 예상 중량 및 우체국 EMS 일본 공개요금으로 범위를 계산하고 그 중간값을 최초 결제에 포함한다. 계산 가능한 예상 관세와 일본 소비세도 별도 항목으로 최초 결제에 포함하며, 국제배송비에는 관부가세가 포함되지 않는다. 입고 및 통관 후 확정액과의 차이는 추가 청구하거나 환불한다.
+국내 배송비는 원본 페이지의 구조화 데이터와 배송 문구에서 가져오며, 확인하지 못하면 `SHOP_DEFAULT_DOMESTIC_SHIPPING_FEE_KRW`를 예상값으로 적용한다. 국제배송비는 상품명과 카테고리의 예상 중량 및 우체국 EMS 일본 공개요금으로 범위를 계산하고 그 중간값을 최초 결제에 포함한다. 일본 수입 관세와 소비세는 서비스 결제 금액에 포함하지 않으며 수취인이 통관 또는 배송 과정에서 별도로 납부한다. 입고 후 확정된 국제배송비 차액은 추가 청구하거나 환불한다.
 
 # .env 파일 format
 ```

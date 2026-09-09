@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DiscoveredProductCacheRepository {
     private static final Logger log = LoggerFactory.getLogger(DiscoveredProductCacheRepository.class);
     private static final String PRODUCT_PREFIX = "shop:product-discovery:product:v2:";
-    private static final String DETAIL_PREFIX = "shop:product-discovery:detail:v25:";
-    private static final String DETAIL_BACKUP_PREFIX = "shop:product-discovery:detail-backup:v1:";
+    private static final String DETAIL_PREFIX = "shop:product-discovery:detail:v27:";
+    private static final String DETAIL_BACKUP_PREFIX = "shop:product-discovery:detail-backup:v3:";
 
     private final StringRedisTemplate redisTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();

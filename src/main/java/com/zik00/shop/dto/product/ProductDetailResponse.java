@@ -16,6 +16,7 @@ public record ProductDetailResponse(
         String currency,
         long domesticShippingFee,
         boolean domesticShippingFeeEstimated,
+        Integer weightGrams,
         Double rating,
         int reviewCount,
         List<ProductOptionResponse> options,

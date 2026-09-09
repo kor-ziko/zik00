@@ -97,6 +97,7 @@ public class ProductDetailService {
                 product.currency(),
                 3_000L,
                 true,
+                null,
                 product.rating(),
                 product.reviewCount(),
                 List.of(),
