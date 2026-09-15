@@ -1,5 +1,7 @@
 import { fetchAuthenticated, getCsrfToken } from './auth';
 import { ShoppingAuthRequiredError } from './shopping';
+import type { DisplayCurrency } from '../locale';
+import type { CountryCode } from '../locale';
 
 export type PaymentItem = {
   cartItemId: number;
@@ -30,7 +32,7 @@ export type PaymentPrepareResponse = {
   paymentId: string;
   orderName: string;
   totalAmount: number;
-  currency: 'KRW' | 'JPY';
+  currency: DisplayCurrency;
   paymentEnabled: boolean;
   testSimulationEnabled: boolean;
   paymentProvider: 'EXIMBAY';
@@ -96,13 +98,13 @@ type PaymentPrepareWireResponse = Omit<PaymentPrepareResponse, 'paymentMethods'>
   paymentMethods?: PaymentMethod[];
 };
 
-export async function preparePayment(cartItemIds: number[], deliveryAddressId: number) {
+export async function preparePayment(cartItemIds: number[], deliveryAddressId: number, paymentCurrency: DisplayCurrency, countryCode: CountryCode) {
   const response = await postJson<PaymentPrepareWireResponse>(
-    '/api/payment/prepare', { cartItemIds, deliveryAddressId },
+    '/api/payment/prepare', { cartItemIds, deliveryAddressId, paymentCurrency, countryCode },
   );
   return {
     ...response,
-    paymentMethods: response.paymentMethods?.length ? response.paymentMethods : defaultPaymentMethods,
+    paymentMethods: response.paymentMethods ?? defaultPaymentMethods,
   } satisfies PaymentPrepareResponse;
 }
 

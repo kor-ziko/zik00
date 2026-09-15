@@ -64,7 +64,8 @@ public class AuthApiController {
         return new AuthSessionResponse(
                 true,
                 registrationService.isRegistrationComplete(user),
-                user.getNickname()
+                user.getNickname(),
+                user.getCountryCode()
         );
     }
 
@@ -170,7 +171,7 @@ public class AuthApiController {
         return ResponseEntity.status(409).body(new ApiErrorResponse(List.of(exception.getMessage())));
     }
 
-    public record AuthSessionResponse(boolean authenticated, boolean registrationComplete, String nickname) {
+    public record AuthSessionResponse(boolean authenticated, boolean registrationComplete, String nickname, String countryCode) {
     }
 
     public record AccessSessionResponse(Instant expiresAt) {

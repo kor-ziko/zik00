@@ -85,6 +85,9 @@ public class User {
     @Column(name = "alarm_consent")
     private boolean alarmConsent;
 
+    @Column(name = "country_code", length = 2)
+    private String countryCode;
+
     protected User() {
     }
 
@@ -190,6 +193,7 @@ public class User {
             String nickname,
             String telephone,
             String mobilePhone,
+            String countryCode,
             boolean alarmConsent
     ) {
         this.name = normalizeValue(name);
@@ -199,6 +203,7 @@ public class User {
         this.nickname = normalizeValue(nickname);
         this.telephone = normalizeValue(telephone);
         this.mobilePhone = normalizeValue(mobilePhone);
+        this.countryCode = normalizeValue(countryCode).toUpperCase();
         this.alarmConsent = alarmConsent;
         if (normalizeValue(this.memberDetail).isEmpty()) {
             this.memberDetail = "일반회원";

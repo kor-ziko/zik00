@@ -55,6 +55,7 @@ public class PendingPaymentStore {
             String orderName,
             long totalAmount,
             String currency,
+            String countryCode,
             List<PendingItem> items,
             long productAmount,
             long domesticShippingFee,
@@ -67,11 +68,14 @@ public class PendingPaymentStore {
             String productId,
             String productName,
             String imageUrl,
+            String sourceUrl,
             long unitPrice,
             int quantity,
             long subtotal,
             Map<String, String> selectedOptions,
             int estimatedPackedWeightGrams,
-            long chargedShippingFeeJpy
+            long chargedShippingFeeJpy,
+            long sourceUnitPrice,
+            String sourceCurrency
     ) {}
 }

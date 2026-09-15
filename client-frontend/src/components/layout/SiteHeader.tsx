@@ -1,14 +1,14 @@
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
 import Globe2 from 'lucide-react/dist/esm/icons/globe-2.js';
-import Bookmark from 'lucide-react/dist/esm/icons/bookmark.js';
 import ShoppingBag from 'lucide-react/dist/esm/icons/shopping-bag.js';
 import UserRound from 'lucide-react/dist/esm/icons/user-round.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type AuthSession, getAuthSession, logout } from '../../api/auth';
-import { getShoppingCounts } from '../../api/shopping';
+import { getCartCount } from '../../api/shopping';
+import { getUnreadMessageCount } from '../../api/mypage';
 import { useAuthMemory } from '../../auth/AuthMemory';
 import { loginHref } from '../../auth/authNavigation';
-import { type Locale, useLocale } from '../../locale';
+import { countries, type CountryCode, useLocale } from '../../locale';
 import SearchBox from '../search/SearchBox';
 
 function Brand() {
@@ -21,7 +21,7 @@ function Brand() {
 }
 
 function SiteHeader() {
-  const { locale, setLocale, copy } = useLocale();
+  const { country, locale, setCountry, copy } = useLocale();
   const [currentLocation, setCurrentLocation] = useState(() => (
     `${window.location.pathname}${window.location.search}${window.location.hash}`
   ));
@@ -29,7 +29,8 @@ function SiteHeader() {
   const [sessionChecked, setSessionChecked] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
-  const [shoppingCounts, setShoppingCounts] = useState({ wishlist: 0, cart: 0 });
+  const [cartCount, setCartCount] = useState(0);
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const languageRef = useRef<HTMLDivElement>(null);
   const { accessSessionActive } = useAuthMemory();
 
@@ -76,13 +77,21 @@ function SiteHeader() {
 
   useEffect(() => {
     if (!sessionChecked || !session?.authenticated) {
-      setShoppingCounts({ wishlist: 0, cart: 0 });
+      setCartCount(0);
+      setUnreadMessageCount(0);
       return undefined;
     }
-    const updateCounts = () => getShoppingCounts().then(setShoppingCounts).catch(() => undefined);
+    const updateCounts = () => Promise.all([
+      getCartCount().then(setCartCount),
+      getUnreadMessageCount().then(setUnreadMessageCount),
+    ]).catch(() => undefined);
     updateCounts();
     window.addEventListener('shopping-changed', updateCounts);
-    return () => window.removeEventListener('shopping-changed', updateCounts);
+    window.addEventListener('message-read', updateCounts);
+    return () => {
+      window.removeEventListener('shopping-changed', updateCounts);
+      window.removeEventListener('message-read', updateCounts);
+    };
   }, [session?.authenticated, sessionChecked]);
 
   useEffect(() => {
@@ -115,7 +124,6 @@ function SiteHeader() {
 
   const authenticated = Boolean(sessionChecked && session?.authenticated);
   const mypageHref = authenticated ? '/mypage' : loginHref('/mypage');
-  const wishlistHref = authenticated ? '/wishlist' : loginHref('/wishlist');
   const cartHref = authenticated ? '/cart' : loginHref('/cart');
   const supportHref = authenticated ? '/mypage/inquiries' : loginHref('/mypage/inquiries');
   const navigationItems = [
@@ -138,12 +146,7 @@ function SiteHeader() {
         : locationUrl.pathname === '/'
             ? 'home'
             : '';
-  const languageOptions: Array<{ code: 'KO' | 'JP' | 'EN'; locale: Locale; label: string }> = [
-    { code: 'KO', locale: 'ko', label: '한국어' },
-    { code: 'JP', locale: 'ja', label: '日本語' },
-    { code: 'EN', locale: 'en', label: 'English' },
-  ];
-  const selectedLanguage = languageOptions.find((option) => option.locale === locale) ?? languageOptions[0];
+  const countryNames = new Intl.DisplayNames([locale], { type: 'region' });
 
   return (
     <header className="site-header">
@@ -170,21 +173,21 @@ function SiteHeader() {
                 aria-expanded={languageOpen}
                 onClick={() => setLanguageOpen((current) => !current)}
               >
-                <Globe2 size={14} aria-hidden="true" /> {selectedLanguage.code}
+                <Globe2 size={14} aria-hidden="true" /> {country}
                 <ChevronDown size={13} aria-hidden="true" />
               </button>
               {languageOpen && (
                 <div className="language-menu" role="menu">
-                  {languageOptions.map((option) => (
+                  {countries.map((code) => (
                     <button
-                      className={locale === option.locale ? 'active' : ''}
+                      className={country === code ? 'active' : ''}
                       type="button"
                       role="menuitemradio"
-                      aria-checked={locale === option.locale}
-                      key={option.locale}
-                      onClick={() => { setLocale(option.locale); setLanguageOpen(false); }}
+                      aria-checked={country === code}
+                      key={code}
+                      onClick={() => { setCountry(code as CountryCode); setLanguageOpen(false); }}
                     >
-                      <strong>{option.code}</strong><span>{option.label}</span>
+                      <strong>{code}</strong><span>{countryNames.of(code) ?? code}</span>
                     </button>
                   ))}
                 </div>
@@ -199,11 +202,10 @@ function SiteHeader() {
         <SearchBox />
 
         <nav className="primary-actions" aria-label="주요 메뉴">
-          <a href={mypageHref}><UserRound size={25} /><span>{copy.header.mypage}</span></a>
-          <a className={locationUrl.pathname === '/wishlist' ? 'active' : undefined} href={wishlistHref}><Bookmark size={25} />{shoppingCounts.wishlist > 0 && <span className="cart-count">{shoppingCounts.wishlist}</span>}<span>{copy.header.wishlist}</span></a>
+          <a href={mypageHref}><UserRound size={25} />{unreadMessageCount > 0 && <span className="mypage-message-count">{unreadMessageCount}</span>}<span>{copy.header.mypage}</span></a>
           <a href={cartHref} className={locationUrl.pathname === '/cart' ? 'cart-link active' : 'cart-link'}>
             <ShoppingBag size={25} />
-            <span className="cart-count">{shoppingCounts.cart}</span>
+            <span className="cart-count">{cartCount}</span>
             <span>{copy.header.cart}</span>
           </a>
         </nav>

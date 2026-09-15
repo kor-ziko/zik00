@@ -130,8 +130,13 @@ public class OrderProductService {
         return new OrderProductResponse(
                 purchase.getPurchaseId(), purchase.getOrderNumber(), purchase.getMemberId(), memberName,
                 purchase.getProductName(), purchase.getQuantity(), purchase.getPaymentAmount(),
+                fulfillment == null || fulfillment.getPaymentCurrency() == null
+                        ? "JPY" : fulfillment.getPaymentCurrency(),
+                fulfillment == null ? null : fulfillment.getSourceUnitPrice(),
+                fulfillment == null ? null : fulfillment.getSourceCurrency(),
                 purchase.getOrderStatus(), purchase.getOrderedDate(),
                 fulfillment == null ? null : fulfillment.getImageUrl(),
+                fulfillment == null ? null : fulfillment.getSourceUrl(),
                 fulfillment == null ? null : fulfillment.getTrackingNumber(),
                 fulfillment == null ? null : fulfillment.getEstimatedPackedWeightGrams(),
                 fulfillment == null ? null : fulfillment.getActualPackedWeightGrams(),

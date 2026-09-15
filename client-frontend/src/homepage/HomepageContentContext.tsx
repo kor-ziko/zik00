@@ -5,6 +5,7 @@ export type HomepageContent = {
   id:number; contentType:string; title:string; subtitle:string|null; content:string|null;
   imageUrl:string|null; linkUrl:string|null; linkLabel:string|null; applicationType:string|null; displayOrder:number;
   active:boolean; startsAt:string|null; endsAt:string|null;
+  targetCountry?:string|null;
 };
 
 type ContextValue={items:HomepageContent[];byType:(type:string)=>HomepageContent[]};

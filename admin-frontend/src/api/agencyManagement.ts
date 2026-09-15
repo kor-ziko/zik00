@@ -9,9 +9,13 @@ export type OrderProduct = {
   productName: string;
   quantity: number;
   paymentAmount: number;
+  paymentCurrency?: string;
+  sourceUnitPrice?: number | null;
+  sourceCurrency?: string | null;
   orderStatus: string;
   orderedDate: string;
   imageUrl: string | null;
+  sourceUrl: string | null;
   trackingNumber: string | null;
   estimatedPackedWeightGrams: number | null;
   actualPackedWeightGrams: number | null;
@@ -25,6 +29,7 @@ export type PaymentHistory = {
   memberName: string;
   productCount: number;
   paymentAmount: number;
+  currency?: string;
   paymentStatus: string;
   paidDate: string;
 };
@@ -34,7 +39,7 @@ export type AgencyDashboard = {
   todayOrders: number;
   inProgressOrders: number;
   completedOrders: number;
-  totalPaymentAmount: number;
+  totalPaymentAmounts: Record<string, number>;
   recentOrderProducts: OrderProduct[];
   recentPayments: PaymentHistory[];
 };

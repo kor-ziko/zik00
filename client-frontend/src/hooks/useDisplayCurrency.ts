@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getDisplayExchangeRates, type DisplayExchangeRates } from '../api/product';
-import { useLocale } from '../locale';
+import { useLocale, type DisplayCurrency } from '../locale';
 
 const cache = new Map<string, DisplayExchangeRates>();
 
@@ -27,7 +27,12 @@ export function useDisplayCurrency() {
     return {
       currency,
       effectiveDate: rates?.effectiveDate ?? null,
-      format(value: number, sourceCurrency: 'KRW' | 'JPY') {
+      convert(value: number, sourceCurrency: DisplayCurrency) {
+        if (sourceCurrency === currency) return value;
+        const rate = rates?.rates[sourceCurrency];
+        return rate === undefined ? null : value * rate;
+      },
+      format(value: number, sourceCurrency: DisplayCurrency) {
         if (sourceCurrency === currency) return formatter.format(value);
         const rate = rates?.rates[sourceCurrency];
         return rate === undefined ? null : formatter.format(value * rate);

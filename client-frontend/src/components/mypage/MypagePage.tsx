@@ -7,6 +7,7 @@ import Gift from 'lucide-react/dist/esm/icons/gift.js';
 import HelpCircle from 'lucide-react/dist/esm/icons/help-circle.js';
 import ImagePlus from 'lucide-react/dist/esm/icons/image-plus.js';
 import LoaderCircle from 'lucide-react/dist/esm/icons/loader-circle.js';
+import Mail from 'lucide-react/dist/esm/icons/mail.js';
 import MapPin from 'lucide-react/dist/esm/icons/map-pin.js';
 import MessageCircleQuestion from 'lucide-react/dist/esm/icons/message-circle-question.js';
 import PackageCheck from 'lucide-react/dist/esm/icons/package-check.js';
@@ -20,10 +21,10 @@ import UserRound from 'lucide-react/dist/esm/icons/user-round.js';
 import X from 'lucide-react/dist/esm/icons/x.js';
 import {
   type AddressUpdatePayload, type Coupon, type Dashboard, type DeliveryAddress,
-  type InquiryThread, type MypageProfile, type MypageSection, type ProfileData,
+  type InquiryThread, type MemberMessage, type MypageProfile, type MypageSection, type ProfileData,
   type Purchase, type SectionData, addDeliveryAddress, createInquiry,
-  deleteDeliveryAddress, getMypageDashboard, getMypageSection, updateDeliveryAddress,
-  updateMypageProfile, withdrawMypageAccount,
+  deleteDeliveryAddress, getMypageDashboard, getMypageSection, getUnreadMessageCount,
+  markMessageRead, updateDeliveryAddress, updateMypageProfile, withdrawMypageAccount,
 } from '../../api/mypage';
 import { fetchAuthenticated, logout, searchJapaneseAddress } from '../../api/auth';
 import { useDisplayCurrency } from '../../hooks/useDisplayCurrency';
@@ -35,6 +36,7 @@ const menuItems: Array<{ section: MypageSection; label: string; description: str
   { section: 'orders', label: '구매내역', description: '주문 및 결제 내역', icon: ReceiptText },
   { section: 'deliveries', label: '배송조회', description: '배송 진행 상태', icon: Truck },
   { section: 'inquiries', label: '1:1 문의내역', description: '문의와 답변 확인', icon: MessageCircleQuestion },
+  { section: 'messages', label: '쪽지', description: '관리자가 보낸 안내 확인', icon: Mail },
   { section: 'coupons', label: '쿠폰함', description: '보유 쿠폰과 기간', icon: Gift },
   { section: 'profile', label: '회원정보수정', description: '연락처와 배송지', icon: UserRound },
 ];
@@ -173,6 +175,21 @@ function InquirySection({ threads, onCreated }: { threads: InquiryThread[]; onCr
   </section>;
 }
 
+function MessageSection({ messages, onRead }: { messages: MemberMessage[]; onRead: (id: number) => Promise<void> }) {
+  if (!messages.length) return <section className="mypage-content-panel"><EmptyState>받은 쪽지가 없습니다.</EmptyState></section>;
+  return <section className="mypage-content-panel message-panel">
+    <header><div><span>ADMIN MESSAGE</span><h2>쪽지</h2></div></header>
+    <div className="message-list">{messages.map((message) => (
+      <details className={message.read ? '' : 'unread'} key={message.id} onToggle={(event) => {
+        if (event.currentTarget.open && !message.read) void onRead(message.id);
+      }}>
+        <summary><span>{message.read ? '읽음' : '새 쪽지'}</span><strong>{message.title}</strong><time>{new Date(message.createdAt).toLocaleString('ko-KR')}</time><ChevronRight size={18}/></summary>
+        <p>{message.content}</p>
+      </details>
+    ))}</div>
+  </section>;
+}
+
 function ProfileEditor({ profile, onSaved }: { profile: MypageProfile; onSaved: () => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(profile);
@@ -246,7 +263,7 @@ function MemberWithdrawalPanel() {
         <button className="withdrawal-modal-close" type="button" aria-label="닫기" onClick={close}><X size={20} /></button>
         <CircleAlert size={28} />
         <h2 id="withdrawal-title">정말 탈퇴하시겠습니까?</h2>
-        <p>탈퇴 즉시 로그아웃되며 찜, 장바구니 등 회원 기능을 이용할 수 없습니다. 주문 및 결제 기록은 관련 법령과 운영 정책에 따라 보관될 수 있습니다.</p>
+        <p>탈퇴 즉시 로그아웃되며 장바구니 등 회원 기능을 이용할 수 없습니다. 주문 및 결제 기록은 관련 법령과 운영 정책에 따라 보관될 수 있습니다.</p>
         <form onSubmit={withdraw}>
           <label><span>계속하려면 <b>회원탈퇴</b>를 입력해주세요.</span><input autoFocus value={confirmation} onChange={(event) => setConfirmation(event.target.value)} placeholder="회원탈퇴" autoComplete="off" /></label>
           {message && <p className="withdrawal-error">{message}</p>}
@@ -320,22 +337,25 @@ function MypagePage() {
   const [sectionData, setSectionData] = useState<SectionData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const active = menuItems.find((item) => item.section === section) ?? menuItems[0];
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError('');
-    const sectionRequest = section === 'inquiries' || section === 'profile'
+    const sectionRequest = section === 'inquiries' || section === 'messages' || section === 'profile'
       ? getMypageSection(section)
       : Promise.resolve(null);
     Promise.all([
       getMypageDashboard(),
       sectionRequest,
+      getUnreadMessageCount(),
     ])
-      .then(([dashboardResult, pageResult]) => {
+      .then(([dashboardResult, pageResult, unreadCount]) => {
         if (!active) return;
         setDashboard(dashboardResult);
+        setUnreadMessageCount(unreadCount);
         if (section === 'orders' || section === 'deliveries') {
           setSectionData(dashboardResult.recentOrders);
         } else if (section === 'coupons') {
@@ -395,12 +415,18 @@ function MypagePage() {
       const threads = (sectionData ?? []) as InquiryThread[];
       return <InquirySection threads={threads} onCreated={async () => setSectionData(await getMypageSection('inquiries'))} />;
     }
+    if (section === 'messages') return <MessageSection messages={(sectionData ?? []) as MemberMessage[]} onRead={async (messageId) => {
+      await markMessageRead(messageId);
+      setSectionData((current) => ((current ?? []) as MemberMessage[]).map((message) => message.id === messageId ? { ...message, read: true, readAt: new Date().toISOString() } : message));
+      setUnreadMessageCount((count) => Math.max(0, count - 1));
+      window.dispatchEvent(new Event('message-read'));
+    }}/>;
     const profileData = sectionData as ProfileData | null;
     const profile = profileData?.profile ?? dashboard.profile;
     return <div className="profile-layout"><ProfileEditor profile={profile} onSaved={refreshProfile} /><AddressManager profile={profile} addresses={profileData?.addresses ?? []} onSaved={refreshProfile} /><MemberWithdrawalPanel /></div>;
   };
 
-  return <div className="app-shell"><SiteHeader /><main className="mypage-main"><div className="header-inner"><div className="mypage-heading"><div><p>MY ZIK:00</p><h1>{active.label}</h1><span>{active.description}</span></div><div className="mypage-heading-user"><strong>{dashboard?.profile.nickname || '회원'}님</strong><small>반갑습니다.</small></div></div><div className="mypage-shell"><aside className="mypage-sidebar"><nav>{menuItems.map(({ section: itemSection, label, icon: Icon }) => <a className={section === itemSection ? 'active' : ''} href={itemSection === 'home' ? '/mypage' : `/mypage/${itemSection}`} key={itemSection}><Icon size={19} /><span>{label}</span><ChevronRight size={16} /></a>)}</nav><div className="mypage-help"><Bell size={20} /><strong>도움이 필요하신가요?</strong><a href="/#support">고객센터 바로가기</a></div></aside><div className="mypage-content">{loading ? <div className="mypage-loading"><LoaderCircle className="spin" /><span>회원정보를 불러오고 있습니다.</span></div> : error ? <div className="mypage-error">{error}</div> : renderContent()}</div></div></div></main><SiteFooter /></div>;
+  return <div className="app-shell"><SiteHeader /><main className="mypage-main"><div className="header-inner"><div className="mypage-heading"><div><p>MY ZIK:00</p><h1>{active.label}</h1><span>{active.description}</span></div><div className="mypage-heading-user"><strong>{dashboard?.profile.nickname || '회원'}님</strong><small>반갑습니다.</small></div></div><div className="mypage-shell"><aside className="mypage-sidebar"><nav>{menuItems.map(({ section: itemSection, label, icon: Icon }) => <a className={section === itemSection ? 'active' : ''} href={itemSection === 'home' ? '/mypage' : `/mypage/${itemSection}`} key={itemSection}><Icon size={19} /><span>{label}{itemSection === 'messages' && unreadMessageCount > 0 && <b className="mypage-unread-count">{unreadMessageCount}</b>}</span><ChevronRight size={16} /></a>)}</nav><div className="mypage-help"><Bell size={20} /><strong>도움이 필요하신가요?</strong><a href="/#support">고객센터 바로가기</a></div></aside><div className="mypage-content">{loading ? <div className="mypage-loading"><LoaderCircle className="spin" /><span>회원정보를 불러오고 있습니다.</span></div> : error ? <div className="mypage-error">{error}</div> : renderContent()}</div></div></div></main><SiteFooter /></div>;
 }
 
 export default MypagePage;

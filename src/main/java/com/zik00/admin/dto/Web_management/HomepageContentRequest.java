@@ -17,6 +17,7 @@ public record HomepageContentRequest(
         @Min(0) int displayOrder,
         boolean active,
         LocalDateTime startsAt,
-        LocalDateTime endsAt
+        LocalDateTime endsAt,
+        @jakarta.validation.constraints.Pattern(regexp = "JP|KR|US|GB|CA|AU|NZ|SG|DE|FR|IT|ES|CN|HK|TH|PH|MY|CH") String targetCountry
 ) {
 }

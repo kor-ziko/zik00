@@ -8,6 +8,7 @@ public record PaymentHistoryResponse(
         String memberName,
         int productCount,
         long paymentAmount,
+        String currency,
         String paymentStatus,
         LocalDate paidDate
 ) {

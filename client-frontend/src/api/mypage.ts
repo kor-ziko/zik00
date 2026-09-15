@@ -56,6 +56,15 @@ export type InquiryThread = {
   images: InquiryImage[];
 };
 
+export type MemberMessage = {
+  id: number;
+  title: string;
+  content: string;
+  read: boolean;
+  createdAt: string;
+  readAt: string | null;
+};
+
 export type DeliveryAddress = {
   id: number;
   addressName: string;
@@ -86,8 +95,8 @@ export type AddressUpdatePayload = {
   detailAddress: string;
   defaultAddress: boolean;
 };
-export type MypageSection = 'home' | 'orders' | 'deliveries' | 'inquiries' | 'coupons' | 'profile';
-export type SectionData = Purchase[] | InquiryThread[] | Coupon[] | MypageSummary | ProfileData;
+export type MypageSection = 'home' | 'orders' | 'deliveries' | 'inquiries' | 'messages' | 'coupons' | 'profile';
+export type SectionData = Purchase[] | InquiryThread[] | MemberMessage[] | Coupon[] | MypageSummary | ProfileData;
 
 const requestsInFlight = new Map<string, Promise<unknown>>();
 
@@ -118,6 +127,14 @@ export function getMypageDashboard() {
 
 export function getMypageSection(section: Exclude<MypageSection, 'home'>) {
   return requestJson<SectionData>(`/api/mypage/${section}`);
+}
+
+export async function getUnreadMessageCount() {
+  return (await requestJson<{ count: number }>('/api/mypage/messages/unread-count')).count;
+}
+
+export function markMessageRead(messageId: number) {
+  return mutateJson(`/api/mypage/messages/${messageId}/read`, 'PUT');
 }
 
 export async function createInquiry(title: string, content: string, images: File[]) {

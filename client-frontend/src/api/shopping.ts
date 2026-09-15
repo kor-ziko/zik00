@@ -10,11 +10,6 @@ export type ProductSnapshot = {
   sourceUrl?: string;
 };
 
-export type WishlistItem = ProductSnapshot & {
-  id: number;
-  createdAt: string;
-};
-
 export type CartItem = Omit<ProductSnapshot, 'price'> & {
   id: number;
   unitPrice: number;
@@ -24,7 +19,6 @@ export type CartItem = Omit<ProductSnapshot, 'price'> & {
 };
 
 export type CartResponse = { items: CartItem[]; itemCount: number };
-export type ShoppingCounts = { wishlist: number; cart: number };
 
 export class ShoppingAuthRequiredError extends Error {}
 
@@ -82,20 +76,9 @@ async function mutateJson<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', 
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
 
-export const getWishlist = () => getJson<WishlistItem[]>('/api/wishlist');
-export const getWishlistStatus = (productId: string) => getJson<{ wished: boolean }>(`/api/wishlist/${encodeURIComponent(productId)}/status`);
-export const addWishlist = (product: ProductSnapshot) => mutateJson<WishlistItem>('/api/wishlist', 'POST', product);
-export const removeWishlist = (productId: string) => mutateJson<void>(`/api/wishlist/${encodeURIComponent(productId)}`, 'DELETE');
-
 export const getCart = () => getJson<CartResponse>('/api/cart');
 export const addCartItem = ({ price, ...item }: ProductSnapshot & { selectedOptions: Record<string, string>; quantity: number }) => mutateJson<CartItem>('/api/cart', 'POST', { ...item, unitPrice: price });
 export const updateCartQuantity = (itemId: number, quantity: number) => mutateJson<CartItem>(`/api/cart/${itemId}`, 'PATCH', { quantity });
 export const removeCartItem = (itemId: number) => mutateJson<void>(`/api/cart/${itemId}`, 'DELETE');
 
-export async function getShoppingCounts(): Promise<ShoppingCounts> {
-  const [wishlist, cart] = await Promise.all([
-    getJson<number>('/api/wishlist/count'),
-    getJson<number>('/api/cart/count'),
-  ]);
-  return { wishlist, cart };
-}
+export const getCartCount = () => getJson<number>('/api/cart/count');

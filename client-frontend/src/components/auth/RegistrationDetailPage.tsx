@@ -32,25 +32,26 @@ const initialForm: RegistrationDetailPayload = {
   nameKanji: '', nameKatakana: '', birthDate: '', gender: '', nickname: '',
   zipCode: '', province: '', baseAddress: '', detailAddress: '',
   telephone: '', mobilePhone: '', referrerId: '',
+  countryCode: 'JP',
 };
 
 const detailCopies = {
   ko: {
     step: '회원가입 3 / 4', title: '회원정보를 완성해주세요.', intro: '첫 로그인에 한 번만 입력합니다. 입력한 주소는 기본 배송지로 저장됩니다.',
     country: '국가/지역', countryHelp: '선택한 국가의 언어와 통화로 화면이 표시됩니다. 배송지는 현재 일본 주소를 기준으로 합니다.',
-    basic: '기본 정보', basicHelp: '수령인 확인에 필요한 정보를 입력해주세요.', nameKanji: '이름(한자)', nameKana: '이름(카타카나)', birth: '생년월일', gender: '성별', genders: ['남자', '여자', '기타'], nickname: '닉네임', telephone: '일반전화', mobile: '휴대전화', referrer: '추천인 아이디', referrerPlaceholder: '추천인이 있다면 입력해주세요.',
+    basic: '기본 정보', basicHelp: '수령인 확인에 필요한 정보를 입력해주세요.', nameKanji: '이름(한자)', nameKana: '이름(카타카나)', birth: '생년월일', gender: '성별', genderRequired: '성별을 선택해주세요.', genders: ['남자', '여자', '기타'], nickname: '닉네임', telephone: '일반전화', mobile: '휴대전화', referrer: '추천인 아이디', referrerPlaceholder: '추천인이 있다면 입력해주세요.',
     address: '기본 배송지', addressHelp: '일본 내 상품을 받을 주소를 등록해주세요.', postal: '우편번호', lookup: '주소 조회', province: '도도부현', select: '선택해주세요', foundAddress: '조회 주소', detailAddress: '상세 주소', back: '약관동의로 돌아가기', submit: '가입 완료', saving: '저장 중', checking: '로그인 정보를 확인하고 있습니다.', sessionTitle: '가입 정보를 확인하지 못했습니다.', loginBack: '로그인으로 돌아가기',
   },
   ja: {
     step: '会員登録 3 / 4', title: '会員情報を入力してください。', intro: '初回ログイン時のみ入力します。入力した住所は基本配送先として保存されます。',
     country: '国・地域', countryHelp: '選択した国の言語と通貨で表示します。配送先は現在、日本国内の住所に対応しています。',
-    basic: '基本情報', basicHelp: '受取人の確認に必要な情報を入力してください。', nameKanji: '氏名（漢字）', nameKana: '氏名（カタカナ）', birth: '生年月日', gender: '性別', genders: ['男性', '女性', 'その他'], nickname: 'ニックネーム', telephone: '電話番号', mobile: '携帯電話', referrer: '紹介者ID', referrerPlaceholder: '紹介者がいる場合は入力してください。',
+    basic: '基本情報', basicHelp: '受取人の確認に必要な情報を入力してください。', nameKanji: '氏名（漢字）', nameKana: '氏名（カタカナ）', birth: '生年月日', gender: '性別', genderRequired: '性別を選択してください。', genders: ['男性', '女性', 'その他'], nickname: 'ニックネーム', telephone: '電話番号', mobile: '携帯電話', referrer: '紹介者ID', referrerPlaceholder: '紹介者がいる場合は入力してください。',
     address: '基本配送先', addressHelp: '日本国内の受取住所を登録してください。', postal: '郵便番号', lookup: '住所検索', province: '都道府県', select: '選択してください', foundAddress: '検索した住所', detailAddress: '番地・建物名', back: '利用規約へ戻る', submit: '登録完了', saving: '保存中', checking: 'ログイン情報を確認しています。', sessionTitle: '登録情報を確認できませんでした。', loginBack: 'ログインへ戻る',
   },
   en: {
     step: 'Sign up 3 / 4', title: 'Complete your profile.', intro: 'You only need to enter this once. This address will be saved as your default delivery address.',
     country: 'Country or region', countryHelp: 'Language and displayed currency follow this choice. Delivery addresses currently support Japan.',
-    basic: 'Basic information', basicHelp: 'Enter the information needed to identify the recipient.', nameKanji: 'Name (Kanji)', nameKana: 'Name (Katakana)', birth: 'Date of birth', gender: 'Gender', genders: ['Male', 'Female', 'Other'], nickname: 'Nickname', telephone: 'Telephone', mobile: 'Mobile phone', referrer: 'Referrer ID', referrerPlaceholder: 'Enter it if someone referred you.',
+    basic: 'Basic information', basicHelp: 'Enter the information needed to identify the recipient.', nameKanji: 'Name (Kanji)', nameKana: 'Name (Katakana)', birth: 'Date of birth', gender: 'Gender', genderRequired: 'Select a gender.', genders: ['Male', 'Female', 'Other'], nickname: 'Nickname', telephone: 'Telephone', mobile: 'Mobile phone', referrer: 'Referrer ID', referrerPlaceholder: 'Enter it if someone referred you.',
     address: 'Default delivery address', addressHelp: 'Register an address in Japan where you can receive the item.', postal: 'Postal code', lookup: 'Find address', province: 'Prefecture', select: 'Select', foundAddress: 'Address', detailAddress: 'Street and building', back: 'Back to terms', submit: 'Complete sign up', saving: 'Saving', checking: 'Checking your login information.', sessionTitle: 'We could not verify your registration.', loginBack: 'Back to login',
   },
 } as const;
@@ -84,6 +85,7 @@ function RegistrationDetailPage() {
   const [searchingAddress, setSearchingAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [genderError, setGenderError] = useState('');
   const [addressMessage, setAddressMessage] = useState('');
   const submittingRef = useRef(false);
   const maxBirthDate = useMemo(yesterday, []);
@@ -152,12 +154,17 @@ function RegistrationDetailPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!form.gender) {
+      setGenderError(copy.genderRequired);
+      return;
+    }
+    setGenderError('');
     if (submittingRef.current) return;
     submittingRef.current = true;
     setErrors([]);
     setSubmitting(true);
     try {
-      await submitRegistrationDetail(form);
+      await submitRegistrationDetail({ ...form, countryCode: country });
       window.location.replace(consumeLoginDestination() ?? '/');
     } catch (error) {
       if (error instanceof ApiError) {
@@ -219,7 +226,7 @@ function RegistrationDetailPage() {
               <label><span>{copy.nameKanji} <b>*</b></span><input required maxLength={100} value={form.nameKanji} onChange={(e) => update('nameKanji', e.target.value)} placeholder="山田 太郎" autoComplete="name" /></label>
               <label><span>{copy.nameKana} <b>*</b></span><input required maxLength={100} value={form.nameKatakana} onChange={(e) => update('nameKatakana', e.target.value)} placeholder="ヤマダ タロウ" /></label>
               <label><span>{copy.birth} <b>*</b></span><input required type="date" max={maxBirthDate} value={form.birthDate} onChange={(e) => update('birthDate', e.target.value)} /></label>
-              <fieldset className="gender-field"><legend>{copy.gender} <b>*</b></legend><div className="gender-options">{copy.genders.map((label, index) => { const value = ['남자', '여자', '기타'][index]; return <label key={value} className={form.gender === value ? 'selected' : ''}><input required type="radio" name="gender" value={value} checked={form.gender === value} onChange={(e) => update('gender', e.target.value)} /><span>{label}</span></label>; })}</div></fieldset>
+              <fieldset className="gender-field"><legend>{copy.gender} <b>*</b></legend><div className="gender-options">{copy.genders.map((label, index) => { const value = ['남자', '여자', '기타'][index]; return <label key={value} className={form.gender === value ? 'selected' : ''}><input type="radio" name="gender" value={value} checked={form.gender === value} onChange={(e) => { update('gender', e.target.value); setGenderError(''); }} /><span>{label}</span></label>; })}</div>{genderError && <p className="field-error" role="alert">{genderError}</p>}</fieldset>
               <label><span>{copy.nickname} <b>*</b></span><input required maxLength={100} value={form.nickname} onChange={(e) => update('nickname', e.target.value)} placeholder="ZIK:00" /></label>
               <label><span>{copy.telephone} <b>*</b></span><input required type="tel" maxLength={13} value={form.telephone} onChange={(e) => update('telephone', e.target.value)} onBlur={(e) => update('telephone', formatTelephone(e.target.value))} placeholder="02-123-1234" autoComplete="tel" /></label>
               <label><span>{copy.mobile} <b>*</b></span><input required type="tel" maxLength={13} value={form.mobilePhone} onChange={(e) => update('mobilePhone', e.target.value)} onBlur={(e) => update('mobilePhone', formatMobilePhone(e.target.value))} placeholder="090-1234-1234" autoComplete="tel-national" /></label>

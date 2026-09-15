@@ -44,6 +44,15 @@ public class DailyDisplayExchangeRateService {
         return new DisplayExchangeRatesResponse(target, current.date(), rates);
     }
 
+    public long convert(long amount, String sourceCurrency, String targetCurrency) {
+        String source = sourceCurrency.trim().toUpperCase();
+        String target = targetCurrency.trim().toUpperCase();
+        if (source.equals(target)) return amount;
+        BigDecimal rate = ratesFor(target).rates().get(source);
+        if (rate == null) throw new IllegalArgumentException("지원하지 않는 환율 변환입니다.");
+        return BigDecimal.valueOf(amount).multiply(rate).setScale(0, RoundingMode.CEILING).longValueExact();
+    }
+
     @Scheduled(initialDelayString = "${shop.exchange.initial-refresh-delay:PT20S}", fixedDelayString = "${shop.exchange.refresh-interval:PT24H}")
     public void refreshDaily() {
         try { refreshNow(); }

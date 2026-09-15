@@ -15,8 +15,8 @@ function SiteFooter() {
     <footer className="site-footer">
       <div className="header-inner footer-links">
         <a href="/service-intro">{copy.footer.about}</a>
-        <a href="#terms">{copy.footer.terms}</a>
-        <a href="#privacy"><strong>{copy.footer.privacy}</strong></a>
+        <a href="/terms">{copy.footer.terms}</a>
+        <a href="/privacy"><strong>{copy.footer.privacy}</strong></a>
       </div>
       <div className="header-inner footer-main">
         <div className="footer-brand"><Brand /></div>

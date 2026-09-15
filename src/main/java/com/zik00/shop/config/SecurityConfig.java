@@ -96,6 +96,7 @@ public class SecurityConfig {
                                 "/login", "/oauth2/**", "/login/oauth2/**",
                                 "/api/japan-postal-codes",
                                 "/api/client-context",
+                                "/api/cost-calculator/**",
                                 "/api/product-images/proxy",
                                 "/api/products/**",
                                 "/api/product-links/**",
@@ -117,7 +118,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/terms").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(
-                                "/api/auth/**", "/api/mypage/**", "/api/wishlist/**", "/api/cart/**", "/api/payment/**",
+                                "/api/auth/**", "/api/mypage/**", "/api/cart/**", "/api/payment/**",
                                 "/signup/**", "/mypage/**"
                         ).authenticated()
                         .anyRequest().denyAll()

@@ -38,6 +38,8 @@ import { FooterCopyrightPage } from './components/Web_management/footer_copyrigh
 import { PrecautionManagementPage } from './components/Web_management/precaution/PrecautionManagementPage';
 import { RecommendedSitePage } from './components/Web_management/recommended_site/RecommendedSitePage';
 import { RecommendedProductPage } from './components/Web_management/recommended_product/RecommendedProductPage';
+import { TermsOfServiceManagementPage } from './components/Web_management/terms_of_service/TermsOfServiceManagementPage';
+import { PrivacyPolicyManagementPage } from './components/Web_management/privacy_policy/PrivacyPolicyManagementPage';
 import { MemberListPage } from './components/member_management/member_list/MemberListPage';
 import { WithdrawnMemberPage } from './components/member_management/withdrawn_member/WithdrawnMemberPage';
 import { RewardPointPage } from './components/member_management/reward_point/RewardPointPage';
@@ -50,6 +52,7 @@ import { MailAddressManagementPage } from './components/settings_management/mail
 import { CompanyInfoPage } from './components/settings_management/company_info/CompanyInfoPage';
 import { RegistrationTermsPage } from './components/settings_management/registration_terms/RegistrationTermsPage';
 import { ReferralRewardPage } from './components/settings_management/referral_reward/ReferralRewardPage';
+import { CountryPaymentMethodPage } from './components/settings_management/country_payment_method/CountryPaymentMethodPage';
 import { AgencyDashboardPage } from './components/agency_management/dashboard/AgencyDashboardPage';
 import { OrderProductsPage } from './components/agency_management/order_products/OrderProductsPage';
 import { PaymentHistoryPage } from './components/agency_management/payment_history/PaymentHistoryPage';
@@ -268,6 +271,8 @@ function App() {
         <Route path="/admin/homepage/precautions" element={<PrecautionManagementPage />} />
         <Route path="/admin/homepage/recommended-sites" element={<RecommendedSitePage />} />
         <Route path="/admin/homepage/recommended-products" element={<RecommendedProductPage />} />
+        <Route path="/admin/homepage/terms" element={<TermsOfServiceManagementPage />} />
+        <Route path="/admin/homepage/privacy" element={<PrivacyPolicyManagementPage />} />
         <Route path="/admin/coupons" element={<CouponManagementPage />} />
         <Route path="/admin/settings" element={<Navigate to="/admin/settings/admins" replace />} />
         <Route path="/admin/settings/admins" element={<AdminManagementPage />} />
@@ -276,6 +281,7 @@ function App() {
         <Route path="/admin/settings/deposit-accounts" element={<DepositAccountPage />} />
         <Route path="/admin/settings/registration-terms" element={<RegistrationTermsPage />} />
         <Route path="/admin/settings/referral-reward" element={<ReferralRewardPage />} />
+        <Route path="/admin/settings/country-payment-methods" element={<CountryPaymentMethodPage />} />
         <Route path="/admin/settings/mail-address" element={<MailAddressManagementPage />} />
         <Route path="/admin/settings/mail" element={<MailManagementPage />} />
         <Route path="/admin/settings/signup-mail" element={<Navigate to="/admin/settings/mail" replace />} />
@@ -1237,16 +1243,16 @@ function CouponManagementPage() {
 
       <div className="admin-coupon-tabs" role="tablist" aria-label="쿠폰관리 메뉴">
         <button className={activeTab === 'history' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('history')}>
-          쿠폰발급내역
+          <TicketPercent size={16} />쿠폰발급내역
         </button>
         <button className={activeTab === 'member' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('member')}>
-          회원쿠폰발급
+          <UserRound size={16} />회원쿠폰발급
         </button>
         <button className={activeTab === 'guest' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('guest')}>
-          비회원쿠폰발급
+          <Inbox size={16} />비회원쿠폰발급
         </button>
         <button className={activeTab === 'event' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('event')}>
-          쿠폰발급이벤트설정
+          <SlidersHorizontal size={16} />쿠폰발급이벤트설정
         </button>
       </div>
 
@@ -1736,7 +1742,7 @@ function PageHeader({ title, eyebrow, actions }: { title: string; eyebrow: strin
   return (
     <header className="admin-page-header">
       <div>
-        <span className="admin-eyebrow">{eyebrow}</span>
+        <p className="admin-eyebrow">{eyebrow}</p>
         <h1>{title}</h1>
       </div>
       {actions && <div className="admin-header-actions">{actions}</div>}

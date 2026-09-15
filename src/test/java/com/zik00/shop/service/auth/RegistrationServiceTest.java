@@ -47,7 +47,7 @@ class RegistrationServiceTest {
         );
         user.completeRegistration(
                 "기존 이름", "キゾン", LocalDate.of(1990, 1, 1), "M", "기존 닉네임",
-                "03-1111-1111", "090-1111-1111", false
+                "03-1111-1111", "090-1111-1111", "JP", false
         );
         ReflectionTestUtils.setField(user, "memberId", 1L);
         user.changeMemberStatus("WITHDRAWN");
@@ -64,7 +64,7 @@ class RegistrationServiceTest {
         );
         var detail = new RegistrationService.PreparedRegistration(
                 "새 이름", "アタラシイ", LocalDate.of(1995, 5, 5), "F", "새 닉네임",
-                "03-2222-2222", "090-2222-2222", "1500001", "東京都", "새 주소", ""
+                "03-2222-2222", "090-2222-2222", "KR", "1500001", "東京都", "새 주소", ""
         );
 
         User result = service.completeOAuthRegistration(accepted, detail);
@@ -73,6 +73,7 @@ class RegistrationServiceTest {
         assertThat(result.getWithdrawnAt()).isNull();
         assertThat(result.getName()).isEqualTo("새 이름");
         assertThat(result.getNickname()).isEqualTo("새 닉네임");
+        assertThat(result.getCountryCode()).isEqualTo("KR");
         assertThat(address.getAddressName()).isEqualTo("기본 배송지");
         assertThat(address.getZipCode()).isEqualTo("1500001");
         assertThat(address.getDetailAddress()).isEqualTo("새 주소");
@@ -104,7 +105,7 @@ class RegistrationServiceTest {
         when(objectMapper.readValue(anyString(), eq(Map.class))).thenReturn(Map.of("rewardPoint", "500"));
         var detail = new RegistrationService.PreparedRegistration(
                 "신규", "シンキ", LocalDate.of(2000, 1, 1), "기타", "신규", "03-1111-1111",
-                "090-1111-1111", "1000001", "東京都", "주소", referrer.getAccessId()
+                "090-1111-1111", "JP", "1000001", "東京都", "주소", referrer.getAccessId()
         );
 
         service.completeOAuthRegistration(new PendingOAuthRegistrationService.AcceptedOAuthRegistration(

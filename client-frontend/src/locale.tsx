@@ -1,14 +1,26 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { getAuthSession } from './api/auth';
 
 export type Locale = 'ko' | 'ja' | 'en';
-export type CountryCode = 'JP' | 'KR' | 'US' | 'GB' | 'CA' | 'AU' | 'NZ' | 'SG' | 'DE' | 'FR' | 'IT' | 'ES' | 'CN' | 'HK' | 'TH' | 'PH' | 'MY' | 'CH';
+export type CountryCode = string;
 export type DisplayCurrency = 'JPY' | 'KRW' | 'USD' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'SGD' | 'EUR' | 'CNY' | 'HKD' | 'THB' | 'PHP' | 'MYR' | 'CHF';
 
-export const countries: CountryCode[] = ['JP', 'KR', 'US', 'GB', 'CA', 'AU', 'NZ', 'SG', 'DE', 'FR', 'IT', 'ES', 'CN', 'HK', 'TH', 'PH', 'MY', 'CH'];
+export const countries: CountryCode[] = (
+  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ ' +
+  'CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR ' +
+  'GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP ' +
+  'KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT ' +
+  'MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW ' +
+  'SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG ' +
+  'UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'
+).split(' ');
 
-const currencies: Record<CountryCode, DisplayCurrency> = {
+const currencies: Partial<Record<CountryCode, DisplayCurrency>> = {
   JP: 'JPY', KR: 'KRW', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', NZ: 'NZD', SG: 'SGD',
-  DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', CN: 'CNY', HK: 'HKD', TH: 'THB', PH: 'PHP', MY: 'MYR', CH: 'CHF',
+  AD: 'EUR', AT: 'EUR', AX: 'EUR', BE: 'EUR', BL: 'EUR', CY: 'EUR', DE: 'EUR', EE: 'EUR', ES: 'EUR', FI: 'EUR',
+  FR: 'EUR', GF: 'EUR', GP: 'EUR', GR: 'EUR', HR: 'EUR', IE: 'EUR', IT: 'EUR', LT: 'EUR', LU: 'EUR', LV: 'EUR',
+  MC: 'EUR', ME: 'EUR', MF: 'EUR', MQ: 'EUR', MT: 'EUR', NL: 'EUR', PM: 'EUR', PT: 'EUR', RE: 'EUR', SI: 'EUR',
+  SK: 'EUR', SM: 'EUR', VA: 'EUR', YT: 'EUR', CN: 'CNY', HK: 'HKD', TH: 'THB', PH: 'PHP', MY: 'MYR', CH: 'CHF',
 };
 
 const localeForCountry = (country: CountryCode): Locale => country === 'KR' ? 'ko' : country === 'JP' ? 'ja' : 'en';
@@ -23,7 +35,6 @@ type LocaleCopy = {
     support: string;
     category: string;
     mypage: string;
-    wishlist: string;
     cart: string;
     agencyEyebrow: string;
     agency: string;
@@ -50,7 +61,6 @@ type LocaleCopy = {
     eyebrow: string;
     title: string;
     shipping: string;
-    favorite: string;
   };
   quick: [string, string, string, string];
   footer: {
@@ -74,7 +84,6 @@ const copies: Record<Locale, LocaleCopy> = {
       support: '고객센터',
       category: '카테고리',
       mypage: '마이페이지',
-      wishlist: '찜',
       cart: '장바구니',
       agencyEyebrow: '찾는 상품이 없다면',
       agency: '배송대행 신청',
@@ -105,7 +114,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: '비용을 한눈에', body: '예상 금액 미리 확인' },
       { title: '진행 상황 확인', body: '주문부터 배송까지' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: '이번 여름 한국에서 뜨는 상품', shipping: '예상 국제배송비 결제 시 반영', favorite: '찜하기' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: '이번 여름 한국에서 뜨는 상품', shipping: '예상 국제배송비 결제 시 반영' },
     quick: ['현지 배송조회', '출고 일정', '예상비용 계산', '1:1 문의'],
     footer: {
       about: '회사소개',
@@ -126,7 +135,6 @@ const copies: Record<Locale, LocaleCopy> = {
       support: 'カスタマーサポート',
       category: 'カテゴリー',
       mypage: 'マイページ',
-      wishlist: 'お気に入り',
       cart: 'カート',
       agencyEyebrow: '商品が見つからない場合',
       agency: '配送代行を申請',
@@ -157,7 +165,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: '費用をひと目で', body: '予想金額を事前確認' },
       { title: '進行状況を確認', body: '注文から配送まで' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'この夏、韓国で話題の商品', shipping: '国際配送料は別途', favorite: 'お気に入りに追加' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'この夏、韓国で話題の商品', shipping: '国際配送料は別途' },
     quick: ['韓国内配送照会', '出庫スケジュール', '予想費用を計算', '1:1 お問い合わせ'],
     footer: {
       about: '会社紹介',
@@ -178,7 +186,6 @@ const copies: Record<Locale, LocaleCopy> = {
       support: 'Support',
       category: 'Categories',
       mypage: 'My page',
-      wishlist: 'Wishlist',
       cart: 'Cart',
       agencyEyebrow: 'Cannot find an item?',
       agency: 'Request delivery',
@@ -209,7 +216,7 @@ const copies: Record<Locale, LocaleCopy> = {
       { title: 'Costs at a glance', body: 'Check estimates in advance' },
       { title: 'Track every step', body: 'From order to delivery' },
     ],
-    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'Trending in Korea this summer', shipping: 'International shipping calculated separately', favorite: 'Add to wishlist' },
+    products: { eyebrow: 'SEOUL SUMMER PICKS', title: 'Trending in Korea this summer', shipping: 'International shipping calculated separately' },
     quick: ['Local delivery tracking', 'Dispatch schedule', 'Estimate costs', '1:1 support'],
     footer: {
       about: 'About us',
@@ -230,7 +237,6 @@ type LocaleContextValue = {
   country: CountryCode;
   currency: DisplayCurrency;
   copy: LocaleCopy;
-  setLocale: (locale: Locale) => void;
   setCountry: (country: CountryCode) => void;
 };
 
@@ -273,14 +279,26 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       hasSavedLocale = Boolean(window.localStorage.getItem(LOCALE_STORAGE_KEY));
     } catch { /* Use browser and server defaults. */ }
     if (hasSavedCountry) return undefined;
-    fetch('/api/client-context', { headers: { Accept: 'application/json' } })
-      .then((response) => response.ok ? response.json() : Promise.reject())
-      .then((context: { countryCode: CountryCode; suggestedLocale: Locale }) => {
-        if (!active || !countries.includes(context.countryCode)) return;
-        setCountryState(context.countryCode);
-        if (!hasSavedLocale) setLocaleState(context.suggestedLocale);
-      })
-      .catch(() => undefined);
+    const applyCountry = (countryCode: CountryCode, suggestedLocale?: Locale) => {
+      if (!active || !countries.includes(countryCode)) return false;
+      setCountryState(countryCode);
+      if (!hasSavedLocale) setLocaleState(suggestedLocale ?? localeForCountry(countryCode));
+      return true;
+    };
+    getAuthSession()
+      .then((session) => (
+        session.countryCode ? applyCountry(session.countryCode) : false
+      ))
+      .catch(() => false)
+      .then((accountCountryApplied) => {
+        if (accountCountryApplied || !active) return;
+        return fetch('/api/client-context', { headers: { Accept: 'application/json' } })
+          .then((response) => response.ok ? response.json() : Promise.reject())
+          .then((context: { countryCode: CountryCode; suggestedLocale: Locale }) => {
+            applyCountry(context.countryCode, context.suggestedLocale);
+          })
+          .catch(() => undefined);
+      });
     return () => { active = false; };
   }, []);
 
@@ -306,9 +324,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => ({
     locale,
     country,
-    currency: currencies[country],
+    currency: currencies[country] ?? 'USD',
     copy: copies[locale],
-    setLocale: setLocaleState,
     setCountry,
   }), [country, locale]);
 

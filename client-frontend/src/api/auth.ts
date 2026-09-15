@@ -1,10 +1,12 @@
 import { clearAccessSession, hasActiveAccessSession, setAccessSession } from '../auth/AuthMemory';
 import type { RegistrationTerm } from '../content/registrationTerms';
+import type { CountryCode } from '../locale';
 
 export type AuthSession = {
   authenticated: boolean;
   registrationComplete: boolean;
   nickname: string;
+  countryCode: CountryCode | null;
 };
 
 export type AddressResult = {
@@ -26,6 +28,7 @@ export type RegistrationDetailPayload = {
   telephone: string;
   mobilePhone: string;
   referrerId: string;
+  countryCode: CountryCode;
 };
 
 type CsrfResponse = { headerName: string; token: string };

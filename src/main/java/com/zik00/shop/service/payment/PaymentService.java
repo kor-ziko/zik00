@@ -7,6 +7,7 @@ import com.zik00.shop.domain.cart.CartItem;
 import com.zik00.shop.domain.payment.PaymentTransaction;
 import com.zik00.shop.domain.PurchaseFulfillment;
 import com.zik00.shop.dto.payment.PaymentItemResponse;
+import com.zik00.shop.dto.payment.PaymentMethodResponse;
 import com.zik00.shop.dto.payment.PaymentPrepareRequest;
 import com.zik00.shop.dto.payment.PaymentPrepareResponse;
 import com.zik00.shop.dto.payment.PaymentStartResponse;
@@ -19,8 +20,11 @@ import com.zik00.shop.repository.PurchaseRepository;
 import com.zik00.shop.repository.PurchaseFulfillmentRepository;
 import com.zik00.shop.repository.cart.CartRepository;
 import com.zik00.shop.repository.payment.PaymentTransactionRepository;
+import com.zik00.admin.domain.settings_management.common.SettingEntry;
+import com.zik00.admin.repository.settings_management.common.SettingEntryRepository;
 import com.zik00.shop.service.auth.AuthenticatedUserService;
 import com.zik00.shop.service.product.ProductDetailService;
+import com.zik00.shop.service.product.pricing.DailyDisplayExchangeRateService;
 import com.zik00.shop.service.product.pricing.LandedPriceService;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -28,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
@@ -51,10 +56,12 @@ public class PaymentService {
     private final PendingPaymentStore pendingPaymentStore;
     private final EximbayGateway paymentGateway;
     private final OperatingExchangeRateService exchangeRateService;
+    private final DailyDisplayExchangeRateService displayExchangeRateService;
     private final LandedPriceService landedPriceService;
     private final ProductDetailService productDetailService;
     private final long defaultDomesticShippingFeeKrw;
     private final ObjectMapper objectMapper;
+    private final SettingEntryRepository settingEntryRepository;
 
     public PaymentService(
             AuthenticatedUserService authenticatedUserService,
@@ -66,10 +73,12 @@ public class PaymentService {
             PendingPaymentStore pendingPaymentStore,
             EximbayGateway paymentGateway,
             OperatingExchangeRateService exchangeRateService,
+            DailyDisplayExchangeRateService displayExchangeRateService,
             LandedPriceService landedPriceService,
             ProductDetailService productDetailService,
             @Value("${shop.pricing.default-domestic-shipping-fee-krw:3000}") long defaultDomesticShippingFeeKrw,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            SettingEntryRepository settingEntryRepository
     ) {
         this.authenticatedUserService = authenticatedUserService;
         this.cartRepository = cartRepository;
@@ -80,10 +89,12 @@ public class PaymentService {
         this.pendingPaymentStore = pendingPaymentStore;
         this.paymentGateway = paymentGateway;
         this.exchangeRateService = exchangeRateService;
+        this.displayExchangeRateService = displayExchangeRateService;
         this.landedPriceService = landedPriceService;
         this.productDetailService = productDetailService;
         this.defaultDomesticShippingFeeKrw = Math.max(0, defaultDomesticShippingFeeKrw);
         this.objectMapper = objectMapper;
+        this.settingEntryRepository = settingEntryRepository;
     }
 
     public PaymentPrepareResponse prepare(PaymentPrepareRequest request) {
@@ -101,7 +112,9 @@ public class PaymentService {
             throw bad("선택한 장바구니 상품을 찾을 수 없습니다.");
         }
 
-        String currency = "JPY";
+        String currency = request.paymentCurrency() == null ? "JPY" : request.paymentCurrency();
+        String countryCode = request.countryCode() == null ? "JP" : request.countryCode();
+        List<PaymentMethodResponse> paymentMethods = paymentMethodsFor(countryCode);
 
         DeliveryAddress address = deliveryAddressRepository
                 .findUserAddress(request.deliveryAddressId(), user.getMemberId())
@@ -138,18 +151,27 @@ public class PaymentService {
                     )
             );
 
-            productAmount = Math.addExact(productAmount, estimate.convertedProductPrice());
-            domesticShippingFee = Math.addExact(domesticShippingFee, estimate.convertedLocalDistributionFee());
-            agencyFee = Math.addExact(agencyFee, estimate.agencyFee());
-            shippingMin = Math.addExact(shippingMin, estimate.estimatedInternationalShippingMin());
-            shippingMax = Math.addExact(shippingMax, estimate.estimatedInternationalShippingMax());
-            estimatedShippingFee = Math.addExact(estimatedShippingFee, estimate.estimatedInternationalShippingFee());
+            long convertedProductPrice = paymentAmount(
+                    Math.multiplyExact(sourceUnitPrice, item.getQuantity()), sourceCurrency, currency);
+            long convertedDomesticFee = paymentAmount(normalizedDomesticFee, sourceCurrency, currency);
+            long convertedAgencyFee = jpyToPayment(estimate.agencyFee(), currency);
+            long convertedShippingMin = jpyToPayment(estimate.estimatedInternationalShippingMin(), currency);
+            long convertedShippingMax = jpyToPayment(estimate.estimatedInternationalShippingMax(), currency);
+            long convertedShippingFee = jpyToPayment(estimate.estimatedInternationalShippingFee(), currency);
+
+            productAmount = Math.addExact(productAmount, convertedProductPrice);
+            domesticShippingFee = Math.addExact(domesticShippingFee, convertedDomesticFee);
+            agencyFee = Math.addExact(agencyFee, convertedAgencyFee);
+            shippingMin = Math.addExact(shippingMin, convertedShippingMin);
+            shippingMax = Math.addExact(shippingMax, convertedShippingMax);
+            estimatedShippingFee = Math.addExact(estimatedShippingFee, convertedShippingFee);
 
             pendingItems.add(new PendingPaymentStore.PendingItem(
-                    item.getId(), item.getProductId(), item.getProductName(), item.getImageUrl(),
-                    toJpy(sourceUnitPrice, sourceCurrency), item.getQuantity(),
-                    estimate.convertedProductPrice(), selectedOptions,
-                    estimate.estimatedWeightMaxGrams(), estimate.estimatedInternationalShippingFee()
+                    item.getId(), item.getProductId(), item.getProductName(), item.getImageUrl(), item.getSourceUrl(),
+                    paymentAmount(sourceUnitPrice, sourceCurrency, currency), item.getQuantity(),
+                    convertedProductPrice, selectedOptions,
+                    estimate.estimatedWeightMaxGrams(), estimate.estimatedInternationalShippingFee(),
+                    sourceUnitPrice, sourceCurrency
             ));
         }
         long totalAmount = Math.addExact(
@@ -163,7 +185,7 @@ public class PaymentService {
         String paymentId = "payment" + UUID.randomUUID().toString().replace("-", "");
         String orderName = orderName(items);
         pendingPaymentStore.save(new PendingPaymentStore.PendingPayment(
-                paymentId, user.getMemberId(), address.getId(), orderName, totalAmount, currency,
+                paymentId, user.getMemberId(), address.getId(), orderName, totalAmount, currency, countryCode,
                 pendingItems, productAmount, domesticShippingFee, agencyFee, estimatedShippingFee
         ));
 
@@ -180,7 +202,7 @@ public class PaymentService {
         return new PaymentPrepareResponse(
                 paymentId, orderName, totalAmount, currency,
                 paymentGateway.configured(), paymentGateway.testSimulationEnabled(),
-                "EXIMBAY", paymentGateway.paymentMethods(),
+                "EXIMBAY", paymentMethods,
                 productAmount, domesticShippingFee, agencyFee, estimatedShippingFee, shippingMin, shippingMax,
                 new PaymentPrepareResponse.Address(
                         address.getId(), address.getAddressName(), address.getReceiverName(),
@@ -196,6 +218,9 @@ public class PaymentService {
         PendingPaymentStore.PendingPayment pending = pendingPaymentStore.find(paymentId)
                 .orElseThrow(() -> bad("결제 준비 정보가 만료되었거나 존재하지 않습니다."));
         if (pending.memberId() != user.getMemberId()) throw bad("본인의 결제만 시작할 수 있습니다.");
+        if (paymentMethodsFor(pending.countryCode()).stream().noneMatch(method -> method.code().equals(paymentMethod))) {
+            throw bad("해당 국가에서 사용할 수 없는 결제수단입니다.");
+        }
         return paymentGateway.createRequest(pending, paymentMethod, user.getName(), user.getEmail());
     }
 
@@ -259,7 +284,9 @@ public class PaymentService {
             purchaseFulfillmentRepository.save(new PurchaseFulfillment(
                     purchase.getPurchaseId(), pending.items().get(index).imageUrl(),
                     pending.items().get(index).estimatedPackedWeightGrams(),
-                    pending.items().get(index).chargedShippingFeeJpy()
+                    pending.items().get(index).chargedShippingFeeJpy(),
+                    pending.items().get(index).sourceUrl(), pending.items().get(index).sourceUnitPrice(),
+                    pending.items().get(index).sourceCurrency(), pending.currency()
             ));
         }
         if (!paymentTransactionRepository.existsByOrderNumber(result.paymentId())) {
@@ -297,6 +324,34 @@ public class PaymentService {
         } catch (IllegalStateException exception) {
             throw bad(exception.getMessage());
         }
+    }
+
+    private List<PaymentMethodResponse> paymentMethodsFor(String countryCode) {
+        SettingEntry setting = settingEntryRepository
+                .findByTypeOrderByDisplayOrderAscIdAsc("COUNTRY_PAYMENT_METHOD")
+                .stream()
+                .filter(SettingEntry::isActive)
+                .filter(item -> item.getCode().equalsIgnoreCase(countryCode))
+                .findFirst()
+                .orElse(null);
+        if (setting == null) return paymentGateway.paymentMethods();
+        String configured = readOptions(setting.getFieldData()).getOrDefault("paymentMethods", "");
+        Set<String> allowed = new LinkedHashSet<>(List.of(configured.split(",")));
+        return paymentGateway.supportedPaymentMethods().stream()
+                .filter(method -> allowed.contains(method.code()))
+                .toList();
+    }
+
+    private long paymentAmount(long amount, String sourceCurrency, String paymentCurrency) {
+        try {
+            return displayExchangeRateService.convert(amount, sourceCurrency, paymentCurrency);
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            throw bad(exception.getMessage());
+        }
+    }
+
+    private long jpyToPayment(long amount, String paymentCurrency) {
+        return paymentAmount(amount, "JPY", paymentCurrency);
     }
 
     private long toSourceCurrency(long amount, String fromCurrency, String targetCurrency) {

@@ -14,6 +14,6 @@ export function AgencyManagementNav() {
     </NavLink>)}</nav>;
 }
 
-export function AgencyPageHeader({ title, description }: { title: string; description: string }) {
-  return <><div className="admin-page-header"><div><p className="admin-eyebrow">대행 관리</p><h1>{title}</h1><p>{description}</p></div></div><AgencyManagementNav /></>;
+export function AgencyPageHeader({ title }: { title: string; description?: string }) {
+  return <><div className="admin-page-header"><div><p className="admin-eyebrow">대행 관리</p><h1>{title}</h1></div></div><AgencyManagementNav /></>;
 }

@@ -20,6 +20,18 @@ public class PurchaseFulfillment {
     @Column(name = "tracking_number", length = 100)
     private String trackingNumber;
 
+    @Column(name = "source_url", length = 2000)
+    private String sourceUrl;
+
+    @Column(name = "source_unit_price")
+    private Long sourceUnitPrice;
+
+    @Column(name = "source_currency", length = 10)
+    private String sourceCurrency;
+
+    @Column(name = "payment_currency", length = 10)
+    private String paymentCurrency;
+
     @Column(name = "estimated_packed_weight_grams")
     private Integer estimatedPackedWeightGrams;
 
@@ -43,10 +55,32 @@ public class PurchaseFulfillment {
     }
 
     public PurchaseFulfillment(long purchaseId, String imageUrl, Integer estimatedPackedWeightGrams, Long chargedShippingFeeJpy) {
+        this(purchaseId, imageUrl, estimatedPackedWeightGrams, chargedShippingFeeJpy, null);
+    }
+
+    public PurchaseFulfillment(long purchaseId, String imageUrl, Integer estimatedPackedWeightGrams,
+                               Long chargedShippingFeeJpy, String sourceUrl) {
+        this(purchaseId, imageUrl, estimatedPackedWeightGrams, chargedShippingFeeJpy, sourceUrl, null, null);
+    }
+
+    public PurchaseFulfillment(long purchaseId, String imageUrl, Integer estimatedPackedWeightGrams,
+                               Long chargedShippingFeeJpy, String sourceUrl, Long sourceUnitPrice,
+                               String sourceCurrency) {
+        this(purchaseId, imageUrl, estimatedPackedWeightGrams, chargedShippingFeeJpy, sourceUrl,
+                sourceUnitPrice, sourceCurrency, null);
+    }
+
+    public PurchaseFulfillment(long purchaseId, String imageUrl, Integer estimatedPackedWeightGrams,
+                               Long chargedShippingFeeJpy, String sourceUrl, Long sourceUnitPrice,
+                               String sourceCurrency, String paymentCurrency) {
         this.purchaseId = purchaseId;
         this.imageUrl = normalize(imageUrl);
         this.estimatedPackedWeightGrams = estimatedPackedWeightGrams;
         this.chargedShippingFeeJpy = chargedShippingFeeJpy;
+        this.sourceUrl = normalize(sourceUrl);
+        this.sourceUnitPrice = sourceUnitPrice;
+        this.sourceCurrency = normalize(sourceCurrency);
+        this.paymentCurrency = normalize(paymentCurrency);
     }
 
     public boolean recordActualWeight(int grams, long actualShippingFeeJpy) {

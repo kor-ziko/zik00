@@ -1,8 +1,10 @@
 package com.zik00.shop.service.auth;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Map;
+import java.util.Set;
 
 import com.zik00.shop.domain.DeliveryAddress;
 import com.zik00.shop.domain.User;
@@ -24,6 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @Transactional(readOnly = true)
 public class RegistrationService {
+    private static final Set<String> ISO_COUNTRIES = Set.of(Locale.getISOCountries());
     private final AuthenticatedUserService authenticatedUserService;
     private final UserRepository userRepository;
     private final DeliveryAddressRepository deliveryAddressRepository;
@@ -71,6 +74,7 @@ public class RegistrationService {
                 request.getNickname(),
                 telephone,
                 mobilePhone,
+                verifyCountryCode(request.getCountryCode()),
                 selectedAddress.getZipCode(),
                 selectedAddress.getProvince(),
                 joinAddress(selectedAddress.getDetailAddress(), request.getDetailAddress()),
@@ -109,6 +113,7 @@ public class RegistrationService {
                 detail.nickname(),
                 detail.telephone(),
                 detail.mobilePhone(),
+                detail.countryCode(),
                 acceptedRegistration.alarmConsent()
         );
         if (rejoining) {
@@ -175,6 +180,12 @@ public class RegistrationService {
         return normalized;
     }
 
+    private String verifyCountryCode(String countryCode) {
+        String normalized = normalize(countryCode).toUpperCase(Locale.ROOT);
+        if (!ISO_COUNTRIES.contains(normalized)) throw new IllegalArgumentException("지원하지 않는 국가입니다.");
+        return normalized;
+    }
+
     private void rewardReferrer(String referrerId) {
         int reward = referralReward();
         if (reward <= 0) return;
@@ -210,6 +221,7 @@ public class RegistrationService {
             String nickname,
             String telephone,
             String mobilePhone,
+            String countryCode,
             String zipCode,
             String province,
             String detailAddress,

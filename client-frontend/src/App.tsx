@@ -19,12 +19,13 @@ const ProductDetailPage = lazy(() => import('./components/product/ProductDetailP
 const ServiceIntroPage = lazy(() => import('./components/service_intro/ServiceIntroPage'));
 const NoticePage = lazy(() => import('./components/notice/NoticePage'));
 const ReviewPage = lazy(() => import('./components/review/ReviewPage'));
-const WishlistPage = lazy(() => import('./components/wishlist/WishlistPage'));
 const CartPage = lazy(() => import('./components/cart/CartPage'));
 const PrecautionPage = lazy(() => import('./components/precaution/PrecautionPage'));
 const CheckoutPage = lazy(() => import('./components/payment/CheckoutPage'));
 const PaymentCompletePage = lazy(() => import('./components/payment/PaymentCompletePage'));
 const PurchaseAgencyApplyPage = lazy(() => import('./components/purchase_agency/PurchaseAgencyApplyPage'));
+const LegalDocumentPage = lazy(() => import('./components/legal/LegalDocumentPage'));
+const CostCalculatorPage = lazy(() => import('./components/cost_calculator/CostCalculatorPage'));
 
 const mypagePaths = new Set([
   '/mypage',
@@ -32,6 +33,7 @@ const mypagePaths = new Set([
   '/mypage/orders',
   '/mypage/deliveries',
   '/mypage/inquiries',
+  '/mypage/messages',
   '/mypage/coupons',
   '/mypage/profile',
 ]);
@@ -77,9 +79,6 @@ function App() {
   if (path === '/reviews') {
     return <Suspense fallback={<PageLoader />}><ReviewPage /></Suspense>;
   }
-  if (path === '/wishlist') {
-    return <Suspense fallback={<PageLoader />}><WishlistPage /></Suspense>;
-  }
   if (path === '/cart') {
     return <Suspense fallback={<PageLoader />}><CartPage /></Suspense>;
   }
@@ -94,6 +93,12 @@ function App() {
   }
   if (path === '/purchase-agency/apply') {
     return <Suspense fallback={<PageLoader />}><PurchaseAgencyApplyPage /></Suspense>;
+  }
+  if (path === '/cost-calculator') {
+    return <Suspense fallback={<PageLoader />}><CostCalculatorPage /></Suspense>;
+  }
+  if (path === '/terms' || path === '/privacy') {
+    return <Suspense fallback={<PageLoader />}><LegalDocumentPage documentId={path === '/terms' ? 'termsOfService' : 'privacyPolicy'} /></Suspense>;
   }
   const noticeMatch = path.match(/^\/notices\/(\d+)$/);
   if (path === '/notices' || noticeMatch) {

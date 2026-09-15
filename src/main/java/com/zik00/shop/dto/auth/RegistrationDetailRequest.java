@@ -66,4 +66,8 @@ public class RegistrationDetailRequest {
     @Size(max = 36, message = "추천인 아이디는 36자 이하로 입력해주세요.")
     private String referrerId;
 
+    @NotBlank(message = "국가를 선택해주세요.")
+    @Pattern(regexp = "^[A-Z]{2}$", message = "국가 코드를 확인해주세요.")
+    private String countryCode;
+
 }

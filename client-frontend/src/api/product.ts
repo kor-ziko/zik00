@@ -1,4 +1,5 @@
 import type { Product } from '../data';
+import type { DisplayCurrency } from '../locale';
 import { getCsrfToken } from './auth';
 
 export type LandedPriceEstimate = {
@@ -34,9 +35,9 @@ export type OperatingExchangeRate = {
 };
 
 export type DisplayExchangeRates = {
-  targetCurrency: string;
+  targetCurrency: DisplayCurrency;
   effectiveDate: string;
-  rates: Record<'KRW' | 'JPY', number>;
+  rates: Partial<Record<DisplayCurrency, number>>;
 };
 
 export type DeliveryEstimate = {
@@ -49,6 +50,12 @@ export type DeliveryEstimate = {
     maximumDays: number;
   }>;
   basis: string;
+};
+
+export type MemberGradeOption = {
+  id: number;
+  name: string;
+  discountRate: number;
 };
 
 let operatingRateCache: OperatingExchangeRate | null = null;
@@ -83,6 +90,14 @@ export async function getDisplayExchangeRates(targetCurrency: string) {
   });
   if (!response.ok) throw new Error('표시 환율을 불러오지 못했습니다.');
   return response.json() as Promise<DisplayExchangeRates>;
+}
+
+export async function getMemberGradeOptions() {
+  const response = await fetch('/api/cost-calculator/member-grades', {
+    headers: { Accept: 'application/json' },
+  });
+  if (!response.ok) throw new Error('회원등급을 불러오지 못했습니다.');
+  return response.json() as Promise<MemberGradeOption[]>;
 }
 
 export async function getProductDetail(productId: string, signal?: AbortSignal) {

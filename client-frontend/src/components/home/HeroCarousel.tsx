@@ -9,13 +9,14 @@ import { managedHref } from '../../homepage/managedLink';
 const AUTO_PLAY_DELAY = 6000;
 
 function HeroCarousel() {
-  const { copy } = useLocale();
+  const { copy, country } = useLocale();
   const managedSlides = useHomepageContent('MAIN_BANNER');
-  const slides = managedSlides.length ? managedSlides.map((item) => ({
+  const slides = managedSlides.length ? managedSlides.filter(item => !item.targetCountry || item.targetCountry === country).map((item) => ({
     eyebrow:item.subtitle??'', title:item.title.replace(/\\n/g, '\n'), description:item.content??'', image:item.imageUrl??'/assets/hero-seoul-summer.webp',
     accent:'#f2bf3d', link:managedHref(item.linkUrl,'#recommendations'), linkLabel:item.linkLabel??copy.hero.cta,
   })) : heroSlides.map((item,index)=>({...item,...copy.hero.slides[index],link:'#recommendations',linkLabel:copy.hero.cta}));
   const [activeSlide, setActiveSlide] = useState(0);
+  useEffect(() => { setActiveSlide(0); }, [country, slides.length]);
 
   useEffect(() => {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -54,6 +55,8 @@ function HeroCarousel() {
   const showNextSlide = () => {
     setActiveSlide((current) => (current + 1) % slides.length);
   };
+
+  if (!slides.length) return null;
 
   return (
     <section className="hero" aria-label={copy.hero.ariaLabel}>
