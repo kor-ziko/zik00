@@ -1,4 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
+export type ShippingInvoice={id:number;warehouseOrderId:number;memberId:number;weightGrams:number;lengthCm:number;widthCm:number;heightCm:number;carrier:string;internationalFeeJpy:number;koreaFeeKrw:number;prepaidInternationalJpy:number;prepaidKoreaKrw:number;amountKrw:number;refundCreditJpy:number;refundCreditKrw:number;state:string};
+export const shippingInvoiceApi={all:()=>request<ShippingInvoice[]>('/api/admin/agency-management/shipping-invoices'),publish:(body:{warehouseOrderId:number;weightGrams:number;lengthCm:number;widthCm:number;heightCm:number;carrier:string;internationalFeeJpy:number;koreaFeeKrw:number;prepaidKoreaKrw:number;confirmed:boolean})=>request<ShippingInvoice>('/api/admin/agency-management/shipping-invoices',json('POST',body))};
 const AUTH_EXPIRED_EVENT = 'admin-auth-expired';
 
 export type OrderProduct = {
@@ -9,9 +11,13 @@ export type OrderProduct = {
   productName: string;
   quantity: number;
   paymentAmount: number;
+  paymentCurrency?: string;
+  sourceUnitPrice?: number | null;
+  sourceCurrency?: string | null;
   orderStatus: string;
   orderedDate: string;
   imageUrl: string | null;
+  sourceUrl: string | null;
   trackingNumber: string | null;
   estimatedPackedWeightGrams: number | null;
   actualPackedWeightGrams: number | null;
@@ -25,6 +31,7 @@ export type PaymentHistory = {
   memberName: string;
   productCount: number;
   paymentAmount: number;
+  currency?: string;
   paymentStatus: string;
   paidDate: string;
 };
@@ -34,7 +41,7 @@ export type AgencyDashboard = {
   todayOrders: number;
   inProgressOrders: number;
   completedOrders: number;
-  totalPaymentAmount: number;
+  totalPaymentAmounts: Record<string, number>;
   recentOrderProducts: OrderProduct[];
   recentPayments: PaymentHistory[];
 };
@@ -42,7 +49,7 @@ export type AgencyDashboard = {
 const base = '/api/admin/agency-management';
 export const agencyManagementApi = {
   dashboard: () => request<AgencyDashboard>(`${base}/dashboard`),
-  orderProducts: () => request<OrderProduct[]>(`${base}/order-products`),
+  orderProducts: (q = '', type = 'ALL') => request<OrderProduct[]>(`${base}/order-products?${new URLSearchParams({q,type})}`),
   updateOrderStatus: (purchaseId: number, orderStatus: string) =>
     request<OrderProduct>(`${base}/order-products/${purchaseId}/status`, json('PATCH', { orderStatus })),
   updateTrackingNumber: (purchaseId: number, trackingNumber: string) =>
@@ -75,3 +82,21 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
+
+export type WarehouseOrder={orderNumber?:string|null;memberName?:string|null;id:number;version:number;purchaseId:number|null;memberId:number;serviceType:'DELIVERY'|'PURCHASE';productName:string;localTrackingNumber:string;externalOrderNumber:string;carrier?:string|null;requestedAt:string};
+export type WarehouseReceipt={id:number;version:number;warehouseOrderId:number|null;productName:string;trackingNumber:string;externalOrderNumber:string;memo:string;quantity:number;receivedAt:string;dispatchedAt:string|null};
+export type WarehouseReceiptView={receipt:WarehouseReceipt;order:WarehouseOrder|null;storageDays:number;state:'NO_DATA'|'MATCHED'|'DISPATCHED'};
+export const warehouseApi={
+ carriers:()=>request<Array<{code:string;name:string}>>(base+'/warehouse/carriers'),
+ numbers:(purchaseIds:number[])=>request<{purchaseId:number;order:WarehouseOrder|null;trackingEditable:boolean}[]>(base+'/warehouse/order-numbers?'+new URLSearchParams({purchaseIds:purchaseIds.join(',')})),
+ trackingEditable:(id:number)=>request<boolean>(base+'/warehouse/orders/'+id+'/tracking-editable'),
+ orders:async(q='',type='ALL',scope:{memberId?:number;purchaseId?:number}={})=>(await request<{order:WarehouseOrder;orderNumber:string|null;memberName:string|null}[]>(base+'/warehouse/orders?'+new URLSearchParams({q,type,...(scope.memberId?{memberId:String(scope.memberId)}:{}),...(scope.purchaseId?{purchaseId:String(scope.purchaseId)}:{})}))).map(v=>({...v.order,orderNumber:v.orderNumber,memberName:v.memberName})),
+ order:(id:number)=>request<WarehouseOrder>(base+'/warehouse/orders/'+id),
+ registerPurchase:(id:number)=>request<WarehouseOrder>(base+'/warehouse/orders/purchases/'+id,json('POST',{})),
+ updateReceipt:(r:WarehouseReceipt,body:Pick<WarehouseReceipt,'productName'|'trackingNumber'|'externalOrderNumber'|'memo'|'quantity'>)=>request<WarehouseReceiptView>(base+'/warehouse/receipts/'+r.id,json('PATCH',{...body,version:r.version})),
+ receipts:(q='',state='ALL')=>request<WarehouseReceiptView[]>(base+'/warehouse/receipts?'+new URLSearchParams({q,state})),
+ importOrders:()=>request<{added:number}>(base+'/warehouse/orders/import',json('POST',{})),
+ references:(o:WarehouseOrder,localTrackingNumber:string,externalOrderNumber:string,carrier?:string)=>request<WarehouseOrder>(base+'/warehouse/orders/'+o.id+'/references',json('PATCH',{localTrackingNumber,externalOrderNumber,carrier,version:o.version})),
+ receive:(body:Omit<WarehouseReceipt,'id'|'version'|'dispatchedAt'>)=>request<WarehouseReceiptView>(base+'/warehouse/receipts',json('POST',body)),
+ action:(r:WarehouseReceipt,action:'match'|'unmatch'|'dispatch',warehouseOrderId?:number)=>request<WarehouseReceiptView>(base+'/warehouse/receipts/'+r.id+'/'+action,json('PATCH',{version:r.version,warehouseOrderId})),
+};

@@ -24,8 +24,10 @@ public class OrderProductController {
     }
 
     @GetMapping
-    public List<OrderProductResponse> findAll() {
-        return service.findAll();
+    public List<OrderProductResponse> findAll(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue="") String q,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue="ALL") String type) {
+        return service.search(q, type);
     }
 
     @PatchMapping("/{purchaseId}/status")

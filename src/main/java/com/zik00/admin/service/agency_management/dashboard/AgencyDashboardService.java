@@ -36,9 +36,13 @@ public class AgencyDashboardService {
                 .filter(statuses -> statuses.equals(Set.of("취소"))).count();
         long totalOrders = payments.size();
         long todayOrders = payments.stream().filter(item -> LocalDate.now().equals(item.paidDate())).count();
+        Map<String, Long> totalPaymentAmounts = new LinkedHashMap<>();
+        payments.forEach(payment -> totalPaymentAmounts.merge(
+                payment.currency() == null || payment.currency().isBlank() ? "JPY" : payment.currency(),
+                payment.paymentAmount(), Long::sum));
         return new AgencyDashboardResponse(
                 totalOrders, todayOrders, Math.max(0, totalOrders - completedOrders - cancelledOrders),
-                completedOrders, payments.stream().mapToLong(PaymentHistoryResponse::paymentAmount).sum(),
+                completedOrders, totalPaymentAmounts,
                 products.stream().limit(5).toList(), payments.stream().limit(5).toList()
         );
     }

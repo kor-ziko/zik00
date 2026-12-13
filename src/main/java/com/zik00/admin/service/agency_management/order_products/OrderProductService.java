@@ -29,10 +29,11 @@ import org.slf4j.LoggerFactory;
 public class OrderProductService {
     private static final Logger log = LoggerFactory.getLogger(OrderProductService.class);
     public static final Set<String> ORDER_STATUSES = Set.of(
-            "결제완료", "테스트 결제완료", "상품 주문중", "국내 배송중", "국내 입고완료",
+            "결제완료", "테스트 결제완료", "상품 주문중", "낙찰완료", "국내 배송중", "국내 입고완료",
             "추가결제대기", "국제 배송중", "배송완료", "취소"
     );
 
+    private final com.zik00.admin.service.agency_management.warehouse.WarehouseService warehouseService;
     private final AgencyOrderRepository orderRepository;
     private final MemberListRepository memberRepository;
     private final PurchaseFulfillmentRepository fulfillmentRepository;
@@ -42,7 +43,8 @@ public class OrderProductService {
 
     public OrderProductService(AgencyOrderRepository orderRepository, MemberListRepository memberRepository,
             PurchaseFulfillmentRepository fulfillmentRepository, InquiryRepository inquiryRepository,
-            InternationalShippingEstimator shippingEstimator, ConfiguredMailSenderService mailSenderService) {
+            InternationalShippingEstimator shippingEstimator, ConfiguredMailSenderService mailSenderService, com.zik00.admin.service.agency_management.warehouse.WarehouseService warehouseService) {
+        this.warehouseService = warehouseService;
         this.orderRepository = orderRepository;
         this.memberRepository = memberRepository;
         this.fulfillmentRepository = fulfillmentRepository;
@@ -62,6 +64,23 @@ public class OrderProductService {
         )).toList();
     }
 
+    public List<OrderProductResponse> search(String query, String type) {
+        if (!Set.of("ALL", "PURCHASE", "DELIVERY").contains(type)) {
+            throw new IllegalArgumentException("주문서 대행 유형을 확인해 주세요.");
+        }
+        if ("DELIVERY".equals(type)) return List.of();
+        String text = query == null ? "" : query.strip().toLowerCase(java.util.Locale.ROOT);
+        var matches = text.isEmpty() ? Set.<Long>of() : warehouseService.matchingPurchaseIds(text);
+        String numberKey = com.zik00.shop.domain.warehouse.WarehouseOrder.key(text);
+        return findAll().stream().filter(item -> text.isEmpty() || matches.contains(item.purchaseId())
+                || (item.orderNumber() + " " + item.productName() + " " + item.memberName() + " "
+                    + item.memberId() + " " + item.trackingNumber() + " " + item.sourceUrl())
+                    .toLowerCase(java.util.Locale.ROOT).contains(text)
+                || (!numberKey.isEmpty() && item.trackingNumber() != null
+                    && com.zik00.shop.domain.warehouse.WarehouseOrder.key(item.trackingNumber()).contains(numberKey)))
+                .toList();
+    }
+
     @Transactional
     public OrderProductResponse updateStatus(long purchaseId, String orderStatus) {
         String normalized = orderStatus == null ? "" : orderStatus.trim();
@@ -75,6 +94,7 @@ public class OrderProductService {
                 && Set.of("국제 배송중", "배송완료").contains(normalized)) {
             throw new IllegalArgumentException("추가 배송비 결제 전에는 국제배송을 시작할 수 없습니다.");
         }
+        if (Set.of("국제 배송중", "배송완료").contains(normalized)) warehouseService.dispatchForPurchase(purchaseId);
         purchase.changeOrderStatus(normalized);
         User member = memberRepository.findById(purchase.getMemberId()).orElse(null);
         return toResponse(purchase, member, fulfillment);
@@ -130,8 +150,13 @@ public class OrderProductService {
         return new OrderProductResponse(
                 purchase.getPurchaseId(), purchase.getOrderNumber(), purchase.getMemberId(), memberName,
                 purchase.getProductName(), purchase.getQuantity(), purchase.getPaymentAmount(),
+                fulfillment == null || fulfillment.getPaymentCurrency() == null
+                        ? "JPY" : fulfillment.getPaymentCurrency(),
+                fulfillment == null ? null : fulfillment.getSourceUnitPrice(),
+                fulfillment == null ? null : fulfillment.getSourceCurrency(),
                 purchase.getOrderStatus(), purchase.getOrderedDate(),
                 fulfillment == null ? null : fulfillment.getImageUrl(),
+                fulfillment == null ? null : fulfillment.getSourceUrl(),
                 fulfillment == null ? null : fulfillment.getTrackingNumber(),
                 fulfillment == null ? null : fulfillment.getEstimatedPackedWeightGrams(),
                 fulfillment == null ? null : fulfillment.getActualPackedWeightGrams(),

@@ -17,7 +17,9 @@ import java.util.Set;
 @Service
 @Transactional(readOnly = true)
 public class HomepageContentService {
-    private static final Set<String> IMAGE_TYPES = Set.of("MAIN_BANNER", "OTHER_BANNER", "POPUP", "RECOMMENDED_SITE");
+    private static final Set<String> IMAGE_TYPES = Set.of("MAIN_BANNER", "POPUP", "RECOMMENDED_SITE", "RECOMMENDED_PRODUCT");
+    private static final Set<String> LINK_TYPES = Set.of("MAIN_BANNER", "OTHER_BANNER", "POPUP", "RECOMMENDED_SITE", "RECOMMENDED_PRODUCT");
+    private static final Set<String> TARGETED_TYPES = Set.of("MAIN_BANNER", "OTHER_BANNER", "POPUP", "RECOMMENDED_SITE", "RECOMMENDED_PRODUCT");
     private final HomepageContentRepository repository;
 
     public HomepageContentService(HomepageContentRepository repository) {
@@ -45,10 +47,12 @@ public class HomepageContentService {
         validateContent(type, request);
         String applicationType = applicationType(type, request.applicationType());
         int displayOrder = displayOrderForCreate(type, applicationType, request.displayOrder());
-        return HomepageContentResponse.from(repository.save(new HomepageContent(
+        HomepageContent item = new HomepageContent(
                 type, clean(request.title()), nullable(request.subtitle()), nullable(request.content()),
                 nullable(request.imageUrl()), nullable(request.linkUrl()), nullable(request.linkLabel()),
-                applicationType, displayOrder, request.active(), request.startsAt(), request.endsAt())));
+                applicationType, displayOrder, request.active(), request.startsAt(), request.endsAt());
+        item.setTargetCountry(targetCountry(type, request.targetCountry()));
+        return HomepageContentResponse.from(repository.save(item));
     }
 
     @Transactional
@@ -60,6 +64,7 @@ public class HomepageContentService {
         item.update(type, clean(request.title()), nullable(request.subtitle()), nullable(request.content()),
                 nullable(request.imageUrl()), nullable(request.linkUrl()), nullable(request.linkLabel()),
                 applicationType, displayOrder, request.active(), request.startsAt(), request.endsAt());
+        item.setTargetCountry(targetCountry(type, request.targetCountry()));
         return HomepageContentResponse.from(item);
     }
 
@@ -77,6 +82,11 @@ public class HomepageContentService {
         return item;
     }
 
+    private String targetCountry(String type, String value) {
+        if ("MAIN_BANNER".equals(type)) return value;
+        return TARGETED_TYPES.contains(type) && "KR".equals(value) ? value : null;
+    }
+
     private void validatePeriod(HomepageContentRequest request) {
         if (request.startsAt() != null && request.endsAt() != null && request.endsAt().isBefore(request.startsAt())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "종료일은 시작일 이후여야 합니다.");
@@ -88,20 +98,21 @@ public class HomepageContentService {
         if (IMAGE_TYPES.contains(type) && nullable(request.imageUrl()) == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이미지 파일을 등록해주세요.");
         }
-        if (IMAGE_TYPES.contains(type) && nullable(request.linkUrl()) == null) {
+        if (LINK_TYPES.contains(type) && nullable(request.linkUrl()) == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "연결할 페이지 또는 URL을 입력해주세요.");
         }
         String link = nullable(request.linkUrl());
         if (link != null && !isAllowedLink(link)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "연결 URL은 홈페이지 경로 또는 http(s) 주소만 사용할 수 있습니다.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "http:// 또는 https://로 시작하는 전체 URL을 입력해주세요.");
         }
     }
 
     private boolean isAllowedLink(String value) {
-        if (value.startsWith("/") || value.startsWith("#")) return true;
         try {
-            String scheme = URI.create(value).getScheme();
-            return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
+            URI uri = URI.create(value);
+            String scheme = uri.getScheme();
+            return uri.getHost() != null && uri.getUserInfo() == null
+                    && ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme));
         } catch (IllegalArgumentException exception) {
             return false;
         }

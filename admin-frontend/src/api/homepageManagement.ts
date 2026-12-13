@@ -10,6 +10,7 @@ export type HomepageContent = {
   linkUrl: string | null;
   linkLabel: string | null;
   applicationType: string | null;
+  targetCountry: string | null;
   displayOrder: number;
   active: boolean;
   startsAt: string | null;
@@ -19,16 +20,6 @@ export type HomepageContent = {
 };
 
 export type HomepageContentPayload = Omit<HomepageContent, 'id' | 'contentType' | 'createdAt' | 'updatedAt'>;
-
-export type SitePage = {
-  label: string;
-  path: string;
-  group: string;
-};
-
-export function getSitePages() {
-  return request<SitePage[]>('/api/admin/web-management/site-pages');
-}
 
 export function homepageContentApi(endpoint: string) {
   const base = `/api/admin/web-management/${endpoint}`;

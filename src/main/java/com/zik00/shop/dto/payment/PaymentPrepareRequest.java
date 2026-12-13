@@ -6,6 +6,10 @@ import java.util.List;
 
 public record PaymentPrepareRequest(
         @NotEmpty List<@Positive Long> cartItemIds,
-        @Positive long deliveryAddressId
+        @Positive long deliveryAddressId,
+        @jakarta.validation.constraints.Pattern(regexp = "[A-Z]{2}") String countryCode
 ) {
+    public PaymentPrepareRequest(List<Long> cartItemIds, long deliveryAddressId) {
+        this(cartItemIds, deliveryAddressId, null);
+    }
 }

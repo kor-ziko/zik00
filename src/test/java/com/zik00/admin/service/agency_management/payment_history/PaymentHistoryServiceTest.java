@@ -17,8 +17,8 @@ class PaymentHistoryServiceTest {
         OrderProductService orders = mock(OrderProductService.class);
         LocalDate date = LocalDate.of(2026, 9, 8);
         when(orders.findAll()).thenReturn(List.of(
-                new OrderProductResponse(1, "order-1", 7, "회원", "상품 A", 1, 1200, "결제완료", date, null, null, null, null, 0, "NOT_REQUIRED"),
-                new OrderProductResponse(2, "order-1", 7, "회원", "상품 B", 2, 800, "결제완료", date, null, null, null, null, 0, "NOT_REQUIRED")
+                new OrderProductResponse(1, "order-1", 7, "회원", "상품 A", 1, 1200, "JPY", null, null, "결제완료", date, null, null, null, null, null, 0, "NOT_REQUIRED"),
+                new OrderProductResponse(2, "order-1", 7, "회원", "상품 B", 2, 800, "JPY", null, null, "결제완료", date, null, null, null, null, null, 0, "NOT_REQUIRED")
         ));
 
         PaymentTransactionRepository repository = mock(PaymentTransactionRepository.class);

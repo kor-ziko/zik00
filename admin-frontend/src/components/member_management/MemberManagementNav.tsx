@@ -14,6 +14,6 @@ export function MemberManagementNav() {
     </NavLink>)}</nav>;
 }
 
-export function MemberPageHeader({ title, description }: { title: string; description: string }) {
-  return <><div className="admin-page-header"><div><p className="admin-eyebrow">회원 관리</p><h1>{title}</h1><p>{description}</p></div></div><MemberManagementNav /></>;
+export function MemberPageHeader({ title }: { title: string; description?: string }) {
+  return <><div className="admin-page-header"><div><p className="admin-eyebrow">회원 관리</p><h1>{title}</h1></div></div><MemberManagementNav /></>;
 }

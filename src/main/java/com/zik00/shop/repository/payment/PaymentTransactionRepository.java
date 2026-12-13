@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, Long> {
+    java.util.Optional<PaymentTransaction> findByOrderNumber(String orderNumber);
     boolean existsByOrderNumber(String orderNumber);
     List<PaymentTransaction> findAllByOrderByPaidAtDescIdDesc();
 }

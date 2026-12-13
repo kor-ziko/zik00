@@ -2,12 +2,31 @@ package com.zik00.shop;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 class ShopApplicationTests {
+    @Autowired ApplicationContext context;
+    @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping mappings;
 
     @Test
     void contextLoads() {
+    }
+
+    @Test
+    void removedPurchaseAutomationHasNoBeansOrHttpRoutes() {
+        assertThat(context.getBeanDefinitionNames()).noneMatch(name -> {
+            String normalized = name.toLowerCase(java.util.Locale.ROOT);
+            return normalized.contains("storepurchase") || normalized.contains("automaticpurchase")
+                    || normalized.contains("amazonordering") || normalized.contains("amazonbusinesspurchase");
+        });
+        assertThat(mappings.getHandlerMethods().keySet().stream()
+                .flatMap(mapping -> mapping.getPatternValues().stream()).toList())
+                .noneMatch(path -> path.contains("/automatic-purchases"));
     }
 
 }

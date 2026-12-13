@@ -22,6 +22,8 @@ const base = '/api/admin/member-management';
 export const memberManagementApi = {
   members: () => request<MemberListItem[]>(`${base}/members`),
   withdrawMember: (memberId: number) => request<void>(`${base}/members/${memberId}`, { method: 'DELETE' }),
+  sendMessage: (memberId: number, title: string, content: string) =>
+    request<void>(`${base}/messages`, json('POST', { memberId, title, content })),
   withdrawnMembers: () => request<WithdrawnMember[]>(`${base}/withdrawn-members`),
   pointMembers: () => request<RewardPointMember[]>(`${base}/reward-points/members`),
   pointHistories: () => request<RewardPointHistory[]>(`${base}/reward-points/histories`),

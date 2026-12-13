@@ -3,6 +3,17 @@
 .env.*
 !.env.example
 
+# Local signing keys and credential exports
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+/.aws/
+/credentials*.json
+/service-account*.json
+
 # Gradle caches and build outputs
 .gradle/
 **/build/

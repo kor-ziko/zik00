@@ -25,7 +25,7 @@ export function AgencyDashboardPage() {
       <Summary icon={<Clock3 size={20}/>} label="오늘 주문" value={`${data?.todayOrders ?? 0}건`} />
       <Summary icon={<Clock3 size={20}/>} label="진행 중" value={`${data?.inProgressOrders ?? 0}건`} />
       <Summary icon={<CheckCircle2 size={20}/>} label="배송 완료" value={`${data?.completedOrders ?? 0}건`} />
-      <Summary icon={<CircleDollarSign size={20}/>} label="총 결제금액" value={yen(data?.totalPaymentAmount ?? 0)} />
+      <Summary icon={<CircleDollarSign size={20}/>} label="총 결제금액" value={moneyTotals(data?.totalPaymentAmounts)} />
     </div>
     <div className="agency-dashboard-grid">
       <section className="agency-dashboard-panel"><header><div><h2>최근 주문 상품</h2><p>처리가 필요한 주문 상품을 확인합니다.</p></div><NavLink to="/admin/agency/order-products">전체 보기 <ArrowRight size={15}/></NavLink></header>
@@ -36,7 +36,7 @@ export function AgencyDashboardPage() {
       </section>
       <section className="agency-dashboard-panel"><header><div><h2>최근 결제</h2><p>주문별 최종 결제금액입니다.</p></div><NavLink to="/admin/agency/payment-history">전체 보기 <ArrowRight size={15}/></NavLink></header>
         <div className="member-table-panel"><table className="member-data-table"><thead><tr><th>결제일</th><th>주문번호</th><th>회원</th><th>결제금액</th></tr></thead><tbody>
-          {data?.recentPayments.map((item) => <tr key={item.orderNumber}><td>{date(item.paidDate)}</td><td>{item.orderNumber}</td><td>{item.memberName}</td><td><strong>{yen(item.paymentAmount)}</strong></td></tr>)}
+          {data?.recentPayments.map((item) => <tr key={item.orderNumber}><td>{date(item.paidDate)}</td><td>{item.orderNumber}</td><td>{item.memberName}</td><td><strong>{money(item.paymentAmount, item.currency)}</strong></td></tr>)}
           {data && data.recentPayments.length === 0 && <tr><td colSpan={4} className="member-empty">결제 내역이 없습니다.</td></tr>}
         </tbody></table></div>
       </section>
@@ -48,5 +48,6 @@ function Summary({ icon, label, value }: { icon: ReactNode; label: string; value
   return <article className="agency-summary-card"><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></article>;
 }
 function date(value: string) { return value ? new Date(`${value}T00:00:00`).toLocaleDateString('ko-KR') : '-'; }
-function yen(value: number) { return `¥${value.toLocaleString('ja-JP')}`; }
+function money(value: number, currency = 'JPY') { return new Intl.NumberFormat(currency === 'KRW' ? 'ko-KR' : currency === 'JPY' ? 'ja-JP' : 'en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value); }
+function moneyTotals(values?: Record<string, number>) { return values && Object.keys(values).length ? Object.entries(values).map(([currency, value]) => money(value, currency)).join(' · ') : '-'; }
 function errorOf(error: unknown) { return error instanceof Error ? error.message : '대행 현황을 불러오지 못했습니다.'; }

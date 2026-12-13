@@ -8,6 +8,7 @@ import com.zik00.admin.dto.settings_management.common.SettingEntryResponse;
 import com.zik00.admin.repository.settings_management.common.SettingEntryRepository;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -19,6 +20,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional(readOnly = true)
 public class SettingEntryService {
+    public static final String MARKETPLACE = "MARKETPLACE";
+    private static final Set<String> ISO_COUNTRIES = Set.of(Locale.getISOCountries());
     private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final Pattern PHONE = Pattern.compile("^[0-9+()\\-\\s]{8,20}$");
     private static final Pattern KOREAN_POSTAL_CODE = Pattern.compile("^\\d{5}$");
@@ -42,6 +45,24 @@ public class SettingEntryService {
     private void validate(String type, SettingEntryRequest request) {
         Map<String, String> fields = request.fields() == null ? Map.of() : request.fields();
         switch (type) {
+            case MARKETPLACE -> {
+                if (!"marketplace".equals(clean(request.code()))) throw bad("설정 코드를 확인해주세요.");
+                for (String key : List.of("standardInspectionFee", "photoInspectionFee", "remittanceFee", "manualPurchaseFee", "estimatedJapanShippingJpy", "koreaShippingKrw")) {
+                    String value = clean(fields.get(key));
+                    if (!value.isEmpty() && !value.matches("[0-9]{1,8}")) {
+                        throw bad("수수료는 엔화 기준 0~99,999,999 정수로 입력해주세요.");
+                    }
+                }
+                String rate = clean(fields.get("agencyFeePercent"));
+                if (!rate.isEmpty() && (!rate.matches("[0-9]{1,3}(?:[.][0-9]{1,4})?")
+                        || new java.math.BigDecimal(rate).compareTo(java.math.BigDecimal.valueOf(100)) > 0)) {
+                    throw bad("구매대행 요율은 0~100% 사이의 숫자로 입력해주세요.");
+                }
+                String channel = clean(fields.get("kakaoChannelUrl"));
+                if (!channel.isEmpty() && !channel.matches("https://pf\\.kakao\\.com/_[A-Za-z0-9]+(?:/chat)?/?")) {
+                    throw bad("카카오톡 채널 주소는 https://pf.kakao.com/_채널ID 형식으로 입력해주세요.");
+                }
+            }
             case "SIGNUP_MAIL" -> {
                 required(fields, "subject", "메일 제목");
                 required(fields, "senderName", "발신자명");
@@ -88,6 +109,16 @@ public class SettingEntryService {
                     throw bad("필수 여부가 올바르지 않습니다.");
                 }
                 if (clean(request.content()).isEmpty()) throw bad("약관 본문을 입력해주세요.");
+            }
+            case "COUNTRY_PAYMENT_METHOD" -> {
+                if (!ISO_COUNTRIES.contains(clean(request.code()).toUpperCase(Locale.ROOT))) {
+                    throw bad("국가 코드를 확인해주세요.");
+                }
+                String methods = required(fields, "paymentMethods", "결제수단");
+                if (List.of(methods.split(",")).stream()
+                        .anyMatch(code -> com.zik00.shop.service.payment.EximbayPaymentMethod.fromCode(code).isEmpty())) {
+                    throw bad("지원하지 않는 Eximbay 결제수단이 포함되어 있습니다.");
+                }
             }
             default -> { }
         }

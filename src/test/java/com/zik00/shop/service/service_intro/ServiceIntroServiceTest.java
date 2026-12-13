@@ -29,7 +29,7 @@ class ServiceIntroServiceTest {
         ServiceIntroSectionRepository repository = mock(ServiceIntroSectionRepository.class);
         when(repository.findByActiveTrueOrderByDisplayOrderAscIdAsc()).thenReturn(List.of(first, second));
 
-        var response = new ServiceIntroService(repository).findPage();
+        var response = new ServiceIntroService(repository, mock(com.zik00.admin.service.Web_management.HomepageContentService.class)).findPage();
 
         assertThat(response.sections()).extracting("title").containsExactly("서비스 소개", "상품 찾기");
     }

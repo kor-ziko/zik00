@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,10 +45,17 @@ public class EximbayGateway {
     }
 
     public boolean configured() { return properties.configured(); }
+    public boolean testMode() { return properties.isTest(); }
     public boolean testSimulationEnabled() { return properties.testSimulationEnabled(); }
 
     public List<PaymentMethodResponse> paymentMethods() {
         return properties.paymentMethods().stream()
+                .map(method -> new PaymentMethodResponse(method.code(), method.label(), method.description()))
+                .toList();
+    }
+
+    public List<PaymentMethodResponse> supportedPaymentMethods() {
+        return Arrays.stream(EximbayPaymentMethod.values())
                 .map(method -> new PaymentMethodResponse(method.code(), method.label(), method.description()))
                 .toList();
     }
@@ -60,7 +68,6 @@ public class EximbayGateway {
     ) {
         if (!configured()) throw bad("엑심베이 결제 설정이 완료되지 않았습니다.");
         EximbayPaymentMethod method = EximbayPaymentMethod.fromCode(requestedPaymentMethod)
-                .filter(properties.paymentMethods()::contains)
                 .orElseThrow(() -> bad("사용할 수 없는 결제수단입니다."));
         if (clean(buyerEmail).isBlank()) throw bad("결제에 사용할 이메일을 회원정보에 등록해주세요.");
 
@@ -70,7 +77,7 @@ public class EximbayGateway {
                 "order_id", pending.paymentId(),
                 "currency", pending.currency(),
                 "amount", String.valueOf(pending.totalAmount()),
-                "lang", "JP",
+                "lang", paymentLanguage(pending.countryCode()),
                 "payment_method", method.code()
         ));
         request.put("merchant", Map.of("mid", properties.mid()));
@@ -145,6 +152,12 @@ public class EximbayGateway {
 
     private static String basicAuthorization(String apiKey) {
         return "Basic " + Base64.getEncoder().encodeToString((clean(apiKey) + ":").getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String paymentLanguage(String countryCode) {
+        if ("KR".equalsIgnoreCase(countryCode)) return "KR";
+        if (countryCode == null || "JP".equalsIgnoreCase(countryCode)) return "JP";
+        return "EN";
     }
 
     private static String decode(String value) { return URLDecoder.decode(value, StandardCharsets.UTF_8); }

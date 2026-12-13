@@ -26,11 +26,11 @@ export function BoardManagementNav() {
   );
 }
 
-export function BoardPageHeader({ title, description }: { title: string; description: string }) {
+export function BoardPageHeader({ title }: { title: string; description?: string }) {
   return (
     <>
       <div className="admin-page-header">
-        <div><p className="admin-eyebrow">게시판 관리</p><h1>{title}</h1><p>{description}</p></div>
+        <div><p className="admin-eyebrow">게시판 관리</p><h1>{title}</h1></div>
       </div>
       <BoardManagementNav />
     </>

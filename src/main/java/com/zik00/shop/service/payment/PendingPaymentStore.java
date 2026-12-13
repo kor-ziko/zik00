@@ -55,23 +55,44 @@ public class PendingPaymentStore {
             String orderName,
             long totalAmount,
             String currency,
+            String countryCode,
             List<PendingItem> items,
             long productAmount,
             long domesticShippingFee,
             long agencyFee,
-            long estimatedShippingFee
-    ) {}
+            long estimatedShippingFee,
+            Long shippingInvoiceId
+    ) {
+        public PendingPayment(String paymentId, long memberId, long deliveryAddressId, String orderName,
+                              long totalAmount, String currency, List<PendingItem> items, long productAmount,
+                              long domesticShippingFee, long agencyFee, long estimatedShippingFee) {
+            this(paymentId, memberId, deliveryAddressId, orderName, totalAmount, currency, null, items,
+                    productAmount, domesticShippingFee, agencyFee, estimatedShippingFee, null);
+        }
+        public PendingPayment(String paymentId,long memberId,long deliveryAddressId,String orderName,long totalAmount,String currency,String countryCode,List<PendingItem> items,long productAmount,long domesticShippingFee,long agencyFee,long estimatedShippingFee){this(paymentId,memberId,deliveryAddressId,orderName,totalAmount,currency,countryCode,items,productAmount,domesticShippingFee,agencyFee,estimatedShippingFee,null);}
+    }
 
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record PendingItem(
             long cartItemId,
             String productId,
             String productName,
             String imageUrl,
+            String sourceUrl,
             long unitPrice,
             int quantity,
             long subtotal,
             Map<String, String> selectedOptions,
             int estimatedPackedWeightGrams,
-            long chargedShippingFeeJpy
-    ) {}
+            long chargedShippingFeeJpy,
+            long sourceUnitPrice,
+            String sourceCurrency
+    ) {
+        public PendingItem(long cartItemId, String productId, String productName, String imageUrl,
+                           long unitPrice, int quantity, long subtotal, Map<String, String> selectedOptions,
+                           int estimatedPackedWeightGrams, long chargedShippingFeeJpy) {
+            this(cartItemId, productId, productName, imageUrl, null, unitPrice, quantity, subtotal,
+                    selectedOptions, estimatedPackedWeightGrams, chargedShippingFeeJpy, 0, null);
+        }
+    }
 }

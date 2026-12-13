@@ -16,6 +16,26 @@ import static org.mockito.Mockito.when;
 class LandedPriceServiceTest {
 
     @Test
+    void adminAgencyRateAppliesWithoutChangingTheExistingShippingCalculation() {
+        OperatingExchangeRateService exchangeRate = mock(OperatingExchangeRateService.class);
+        when(exchangeRate.toJpy(anyLong(), anyString())).thenAnswer(call -> call.getArgument(0));
+        InternationalShippingEstimator shipping = mock(InternationalShippingEstimator.class);
+        when(shipping.estimate(anyString(), anyString(), anyInt(), isNull())).thenReturn(
+                new InternationalShippingEstimator.Estimate(null, 500, true, 1000, 1000, 2860, 2860, "배송비"));
+        var settings = mock(com.zik00.shop.service.marketplace.MarketplacePurchaseOptionsService.class);
+        when(settings.pricing(BigDecimal.ZERO, 0, 0)).thenReturn(
+                new com.zik00.shop.service.marketplace.MarketplacePurchaseOptionsService.Pricing(
+                        new BigDecimal("0.05"), 0, 0));
+        LandedPriceService service = new LandedPriceService(exchangeRate, shipping, BigDecimal.ZERO);
+        service.marketplaceOptions(settings);
+
+        var result = service.estimate(new LandedPriceEstimateRequest("상품", "신발", 10000, "JPY", 1, 0, null));
+        assertThat(result.agencyFee()).isEqualTo(500);
+        assertThat(result.payableNow()).isEqualTo(13360);
+        assertThat(result.estimatedInternationalShippingFee()).isEqualTo(2860);
+    }
+
+    @Test
     void excludesImportTaxesFromAmountPaidNow() {
         OperatingExchangeRateService exchangeRate = mock(OperatingExchangeRateService.class);
         when(exchangeRate.currentRate()).thenReturn(new BigDecimal("0.11"));

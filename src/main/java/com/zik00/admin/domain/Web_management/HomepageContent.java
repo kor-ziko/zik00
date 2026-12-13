@@ -45,6 +45,13 @@ public class HomepageContent {
     @Column(name = "application_type", length = 30)
     private String applicationType;
 
+    @Column(name = "target_country", length = 2)
+    private String targetCountry;
+
+    public void setTargetCountry(String targetCountry) {
+        this.targetCountry = targetCountry;
+    }
+
     @Column(name = "display_order", nullable = false)
     private int displayOrder;
 

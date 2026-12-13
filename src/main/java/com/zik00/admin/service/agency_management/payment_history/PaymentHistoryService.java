@@ -32,6 +32,7 @@ public class PaymentHistoryService {
                     payment.getOrderNumber(), payment.getMemberId(),
                     products == null ? "회원 #" + payment.getMemberId() : products.first.memberName(),
                     products == null ? 0 : products.productCount, payment.getPaymentAmount(),
+                    payment.getCurrency(),
                     "TEST_PAID".equals(payment.getPaymentStatus()) ? "테스트 결제완료" : "결제완료",
                     payment.getPaidAt().toLocalDate()
             ));
@@ -59,6 +60,7 @@ public class PaymentHistoryService {
         private PaymentHistoryResponse response() {
             return new PaymentHistoryResponse(
                     first.orderNumber(), first.memberId(), first.memberName(), productCount, paymentAmount,
+                    first.paymentCurrency(),
                     cancelled ? "일부/전체 취소" : "결제완료", first.orderedDate()
             );
         }

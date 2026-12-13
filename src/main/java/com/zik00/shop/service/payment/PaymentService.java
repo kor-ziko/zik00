@@ -40,6 +40,19 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @Transactional(readOnly = true)
 public class PaymentService {
+    private ShippingPaymentService shippingPayments;
+    private CountryPaymentMethods countryPaymentMethods;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void shippingPayments(ShippingPaymentService shippingPayments) {
+        this.shippingPayments = shippingPayments;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    void countryPaymentMethods(CountryPaymentMethods countryPaymentMethods) {
+        this.countryPaymentMethods = countryPaymentMethods;
+    }
+
     private static final int MAX_ITEMS = 50;
 
     private final AuthenticatedUserService authenticatedUserService;
@@ -146,10 +159,11 @@ public class PaymentService {
             estimatedShippingFee = Math.addExact(estimatedShippingFee, estimate.estimatedInternationalShippingFee());
 
             pendingItems.add(new PendingPaymentStore.PendingItem(
-                    item.getId(), item.getProductId(), item.getProductName(), item.getImageUrl(),
+                    item.getId(), item.getProductId(), item.getProductName(), item.getImageUrl(), item.getSourceUrl(),
                     toJpy(sourceUnitPrice, sourceCurrency), item.getQuantity(),
                     estimate.convertedProductPrice(), selectedOptions,
-                    estimate.estimatedWeightMaxGrams(), estimate.estimatedInternationalShippingFee()
+                    estimate.estimatedWeightMaxGrams(), estimate.estimatedInternationalShippingFee(),
+                    sourceUnitPrice, sourceCurrency
             ));
         }
         long totalAmount = Math.addExact(
@@ -163,7 +177,7 @@ public class PaymentService {
         String paymentId = "payment" + UUID.randomUUID().toString().replace("-", "");
         String orderName = orderName(items);
         pendingPaymentStore.save(new PendingPaymentStore.PendingPayment(
-                paymentId, user.getMemberId(), address.getId(), orderName, totalAmount, currency,
+                paymentId, user.getMemberId(), address.getId(), orderName, totalAmount, currency, request.countryCode(),
                 pendingItems, productAmount, domesticShippingFee, agencyFee, estimatedShippingFee
         ));
 
@@ -180,7 +194,7 @@ public class PaymentService {
         return new PaymentPrepareResponse(
                 paymentId, orderName, totalAmount, currency,
                 paymentGateway.configured(), paymentGateway.testSimulationEnabled(),
-                "EXIMBAY", paymentGateway.paymentMethods(),
+                "EXIMBAY", paymentMethodsFor(request.countryCode()),
                 productAmount, domesticShippingFee, agencyFee, estimatedShippingFee, shippingMin, shippingMax,
                 new PaymentPrepareResponse.Address(
                         address.getId(), address.getAddressName(), address.getReceiverName(),
@@ -196,6 +210,9 @@ public class PaymentService {
         PendingPaymentStore.PendingPayment pending = pendingPaymentStore.find(paymentId)
                 .orElseThrow(() -> bad("결제 준비 정보가 만료되었거나 존재하지 않습니다."));
         if (pending.memberId() != user.getMemberId()) throw bad("본인의 결제만 시작할 수 있습니다.");
+        if (paymentMethodsFor(pending.countryCode()).stream().noneMatch(method -> method.code().equals(paymentMethod))) {
+            throw bad("해당 국가에서 사용할 수 없는 결제수단입니다.");
+        }
         return paymentGateway.createRequest(pending, paymentMethod, user.getName(), user.getEmail());
     }
 
@@ -205,7 +222,7 @@ public class PaymentService {
 
     @Transactional
     public synchronized EximbayProcessingResult processEximbayResult(String rawParameters) {
-        return processVerifiedResult(paymentGateway.verify(rawParameters), false);
+        return processVerifiedResult(paymentGateway.verify(rawParameters), paymentGateway.testMode());
     }
 
     @Transactional
@@ -228,6 +245,15 @@ public class PaymentService {
     }
 
     private EximbayProcessingResult processVerifiedResult(EximbayGateway.Result result, boolean simulated) {
+        var recorded = paymentTransactionRepository.findByOrderNumber(result.paymentId());
+        if (recorded.isPresent()) {
+            var transaction = recorded.get();
+            if (transaction.getPaymentAmount() != result.amount()
+                    || !transaction.getCurrency().equalsIgnoreCase(result.currency())) {
+                throw bad("기록된 결제와 승인 금액이 다릅니다.");
+            }
+            return new EximbayProcessingResult(result.paymentId(), EximbayGateway.PaymentState.PAID, "");
+        }
         if (purchaseRepository.existsByOrderNumber(result.paymentId())) {
             return new EximbayProcessingResult(
                     result.paymentId(), EximbayGateway.PaymentState.PAID, result.message()
@@ -240,6 +266,10 @@ public class PaymentService {
             throw bad("엑심베이 결제 금액 또는 통화가 주문 정보와 일치하지 않습니다.");
         }
 
+        if (pending.shippingInvoiceId() != null) {
+            shippingPayments.result(pending, result, simulated);
+            return new EximbayProcessingResult(result.paymentId(), result.state(), result.message());
+        }
         if (result.state() != EximbayGateway.PaymentState.PAID) {
             return new EximbayProcessingResult(result.paymentId(), result.state(), result.message());
         }
@@ -259,7 +289,9 @@ public class PaymentService {
             purchaseFulfillmentRepository.save(new PurchaseFulfillment(
                     purchase.getPurchaseId(), pending.items().get(index).imageUrl(),
                     pending.items().get(index).estimatedPackedWeightGrams(),
-                    pending.items().get(index).chargedShippingFeeJpy()
+                    pending.items().get(index).chargedShippingFeeJpy(),
+                    pending.items().get(index).sourceUrl(), pending.items().get(index).sourceUnitPrice(),
+                    pending.items().get(index).sourceCurrency(), pending.currency()
             ));
         }
         if (!paymentTransactionRepository.existsByOrderNumber(result.paymentId())) {
@@ -272,6 +304,10 @@ public class PaymentService {
         cartRepository.deleteAll(cartRepository.findByIdInAndUserId(cartItemIds, pending.memberId()));
         pendingPaymentStore.delete(result.paymentId());
         return new EximbayProcessingResult(result.paymentId(), result.state(), "");
+    }
+
+    private List<com.zik00.shop.dto.payment.PaymentMethodResponse> paymentMethodsFor(String countryCode) {
+        return countryPaymentMethods == null ? paymentGateway.paymentMethods() : countryPaymentMethods.forCountry(countryCode);
     }
 
     private String orderName(List<CartItem> items) {
