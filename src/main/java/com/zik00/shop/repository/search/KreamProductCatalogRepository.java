@@ -29,6 +29,7 @@ public class KreamProductCatalogRepository {
     }
 
     public List<KreamCatalogProduct> findAll() {
+        if (!Files.isRegularFile(catalogPath)) return List.of();
         try {
             long modifiedTime = Files.getLastModifiedTime(catalogPath).toMillis();
             if (modifiedTime != cachedModifiedTime) {

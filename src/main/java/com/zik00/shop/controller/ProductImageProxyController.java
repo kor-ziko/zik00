@@ -29,6 +29,7 @@ public class ProductImageProxyController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline")
                 .header(HttpHeaders.VARY, HttpHeaders.ACCEPT)
                 .header("Cross-Origin-Resource-Policy", "cross-origin")
+                .header("X-Content-Type-Options", "nosniff")
                 .contentType(image.contentType())
                 .contentLength(image.body().length)
                 .body(image.body());

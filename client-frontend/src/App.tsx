@@ -9,6 +9,8 @@ import SiteFooter from './components/layout/SiteFooter';
 import SiteHeader from './components/layout/SiteHeader';
 import ErrorPage from './components/error/ErrorPage';
 import kreamFeaturedProduct from './generated/kreamFeaturedProduct.json';
+import KoreaFindApp from './discovery/KoreaFindApp';
+const FulfillmentAccountPage=lazy(()=>import('./discovery/FulfillmentAccountPage'));
 
 const LoginPage = lazy(() => import('./components/auth/LoginPage'));
 const RegistrationDetailPage = lazy(() => import('./components/auth/RegistrationDetailPage'));
@@ -24,7 +26,6 @@ const CartPage = lazy(() => import('./components/cart/CartPage'));
 const PrecautionPage = lazy(() => import('./components/precaution/PrecautionPage'));
 const CheckoutPage = lazy(() => import('./components/payment/CheckoutPage'));
 const PaymentCompletePage = lazy(() => import('./components/payment/PaymentCompletePage'));
-const PurchaseAgencyApplyPage = lazy(() => import('./components/purchase_agency/PurchaseAgencyApplyPage'));
 
 const mypagePaths = new Set([
   '/mypage',
@@ -60,6 +61,8 @@ function App() {
       setPath(featuredProductPath);
     }
   }, [path]);
+  if(path==='/mypage/fulfillment')return <Suspense fallback={<PageLoader/>}><FulfillmentAccountPage/></Suspense>;
+  if (['/', '/search/url', '/search/keyword', '/search/image', '/requests/manual', '/wishlist', '/orders', '/mypage', '/mypage/home', '/mypage/orders', '/purchase-agency/apply'].includes(path) || /^\/products\/(URL-|MANUAL-)/.test(path)) return <KoreaFindApp path={path === '/purchase-agency/apply' ? '/search/url' : path === '/mypage/home' ? '/mypage' : path === '/mypage/orders' ? '/orders' : path} />;
   if (path === '/login') return <Suspense fallback={<PageLoader />}><LoginPage /></Suspense>;
   if (path === '/login/terms') return <Suspense fallback={<PageLoader />}><RegistrationTermsPage /></Suspense>;
   if (path === '/login/detail') return <Suspense fallback={<PageLoader />}><RegistrationDetailPage /></Suspense>;
@@ -91,9 +94,6 @@ function App() {
   }
   if (path === '/precautions') {
     return <Suspense fallback={<PageLoader />}><PrecautionPage /></Suspense>;
-  }
-  if (path === '/purchase-agency/apply') {
-    return <Suspense fallback={<PageLoader />}><PurchaseAgencyApplyPage /></Suspense>;
   }
   const noticeMatch = path.match(/^\/notices\/(\d+)$/);
   if (path === '/notices' || noticeMatch) {

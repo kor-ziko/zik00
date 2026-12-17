@@ -10,6 +10,11 @@ import lombok.Getter;
 @Entity
 @Table(name = "purchase_fulfillment")
 public class PurchaseFulfillment {
+    @jakarta.persistence.Lob
+    @Column(name="selected_options_json",columnDefinition="LONGTEXT")
+    private String selectedOptionsJson;
+
+    public PurchaseFulfillment withSelectedOptions(String json) {selectedOptionsJson=json==null||"null".equals(json)?null:json;return this;}
     @Id
     @Column(name = "purchase_id")
     private Long purchaseId;

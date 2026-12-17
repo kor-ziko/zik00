@@ -1,5 +1,7 @@
 # 개발 architecture
 
+실행·종료, 관리자 연결 준비, 암호화 백업/격리 복구와 모바일 검증은 [운영 도구 안내](OPERATIONS_GUIDE.md)를 참고하세요. 최신 변경 사항·검증 결과·남은 외부 연결 조건은 [업데이트 내역](update.md)에 정리했습니다.
+
 Layered Architecture
 
 개요
@@ -86,30 +88,17 @@ REDIS_PASSWORD=
 
 확인 명령은 `redis-cli ping`이며 `PONG`이 반환되어야 한다. Refresh Token 원문은 HttpOnly 쿠키에만 저장한다. Redis는 Refresh Token 해시, Token Family, 사용 완료 토큰과 Access Token `jti` 블랙리스트를 TTL과 함께 관리한다.
 
-# URL 상품 가져오기 설정
+# KOREA FIND 검색·구매 요청
 
-클라이언트는 키워드 상품 검색을 제공하지 않고 사용자가 입력한 상품 URL만 처리한다. 로컬 요청과 선택적인 Browserless·Bright Data로 해당 URL을 열고, JSON-LD·메타데이터·렌더링된 화면에서 상품 정보를 추출한다. 상품명, 가격, 대표 이미지를 확인하지 못하면 구매대행 신청 페이지로 이동한다. 상품 상세는 최신 1일·백업 90일 동안 Redis에 저장한다.
+고객 화면은 홈 / 찜(상품·검색 기록) / 주문 / 마이페이지의 네 메뉴를 제공합니다. 기본 언어는 일본어이며 메뉴에서 한국어로 변경할 수 있습니다.
 
-```properties
-PRODUCT_DETAIL_CACHE_TTL=P1D
-PRODUCT_DETAIL_BACKUP_CACHE_TTL=P90D
+외부 AI·검색·페이지 렌더링·배송 조회를 선택적으로 연결할 수 있습니다. 사용자가 제출한 공개 상품 URL과 외부 검색 후보를 읽고, 실패한 URL에 한해 20분 동안 고객 직접 입력을 허용합니다. 자동구매·자동 입찰은 제공하지 않습니다. 변경 사항과 남은 조건은 [업데이트 내역](update.md)을 참고하세요.
 
-PRODUCT_BROWSER_RENDERING_ENABLED=true
+키와 권한이 설정되면 OpenAI로 일본어 의미·이미지 브랜드/모델/OCR를 분석하고 한국 상품 검색 후보를 표시합니다. 11번가·네이버 쇼핑·Brave 및 제휴 GET/JSON 검색 설정을 제공하며 업체별 명세와 실제 이용 가능 여부를 확인해야 합니다. 일본 쇼핑몰 검색 API는 제공하지 않습니다. 동일 상품·옵션·수량·비용 검증 전에는 절약 금액을 표시하지 않습니다. 비교 근거는 관리자가 등록하며 가격·옵션·환율 변경 시 재검증합니다.
 
-# 로컬 브라우저가 페이지를 읽지 못할 때만 사용한다.
-BROWSERLESS_API_TOKEN=
-BROWSERLESS_BASE_URL=https://production-sfo.browserless.io/content
-BROWSERLESS_PROXY=residential
-BROWSERLESS_PROXY_COUNTRY=kr
+직접 입력 상품과 이미지는 작성자만 조회할 수 있습니다. 장바구니 등록 시 가격·옵션을 서버 상품 정보로 검증합니다. 실제 결제는 기존 결제 검증 경로를 사용하며 자동구매 기능은 없습니다.
 
-# Browserless까지 실패한 URL에만 사용하는 선택적 최종 접근 계층
-BRIGHT_DATA_API_KEY=
-BRIGHT_DATA_BASE_URL=https://api.brightdata.com/request
-BRIGHT_DATA_ZONE=web_unlocker1
-BRIGHT_DATA_COUNTRY=kr
-```
-
-상품 정보 추출과 결제 금액 계산에는 AI를 사용하지 않는다.
+PRODUCT_DETAIL_CACHE_TTL=P1D / PRODUCT_DETAIL_BACKUP_CACHE_TTL=P90D
 
 # Cloudflare Quick Tunnel
 

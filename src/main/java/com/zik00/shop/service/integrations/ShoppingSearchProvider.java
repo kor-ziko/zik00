@@ -1,0 +1,12 @@
+package com.zik00.shop.service.integrations;
+import java.util.List;
+/** Native read-only search integrations and partner adapters requiring confirmed specifications. */
+public record ShoppingSearchProvider(String id,String name) {
+ public static final List<ShoppingSearchProvider> ALL=List.of(new ShoppingSearchProvider("elevenst","11번가 상품검색"),new ShoppingSearchProvider("navershopping","네이버 쇼핑검색"),new ShoppingSearchProvider("ssg","SSG 제휴 상품검색"),new ShoppingSearchProvider("oliveyoung","올리브영 제휴 상품검색"),new ShoppingSearchProvider("kream","크림 제휴 상품검색"),new ShoppingSearchProvider("bunjang","번개장터 제휴 상품검색"),new ShoppingSearchProvider("kakaodeal","카카오톡딜 제휴 상품검색"),new ShoppingSearchProvider("joongna","중고나라 제휴 상품검색"),new ShoppingSearchProvider("lotteon","롯데온 제휴 상품검색"),new ShoppingSearchProvider("ktown4u","ktown4u 제휴 상품검색"),new ShoppingSearchProvider("lotteimall","롯데몰·롯데홈쇼핑 제휴 상품검색"));
+ public boolean partner(){return !id.equals("elevenst")&&!id.equals("navershopping");}
+ public String prefix(){return "mall_"+id+"_";}
+ public String group(){return "쇼핑몰 · "+name;}
+ public List<String> fields(){return partner()?List.of("enabled","verified","url","apiKey","clientId","clientSecret","mapping"):id.equals("elevenst")?List.of("enabled","url","apiKey"):List.of("enabled","url","clientId","clientSecret");}
+ public String fallback(String suffix){return switch(suffix){case "enabled","verified"->"false";case "url"->partner()?"":id.equals("elevenst")?"https://openapi.11st.co.kr/openapi/OpenApiService.tmall":"https://openapi.naver.com/v1/search/shop.json";default->"";};}
+ public boolean accepts(String url){try{var uri=java.net.URI.create(url);String host=uri.getHost();if(!"https".equals(uri.getScheme())||host==null||uri.getUserInfo()!=null||uri.getPort()!=-1&&uri.getPort()!=443)return false;if(id.equals("navershopping"))return com.zik00.shop.service.discovery.ShopRegion.of(url).country().equals("KR");var domains=switch(id){case "elevenst"->List.of("11st.co.kr");case "ssg"->List.of("ssg.com");case "oliveyoung"->List.of("oliveyoung.co.kr");case "kream"->List.of("kream.co.kr");case "bunjang"->List.of("bunjang.co.kr");case "kakaodeal"->List.of("store.kakao.com","shopping.kakao.com");case "joongna"->List.of("joongna.com");case "lotteon"->List.of("lotteon.com");case "ktown4u"->List.of("ktown4u.com");case "lotteimall"->List.of("lotteimall.com");default->List.<String>of();};return domains.stream().anyMatch(d->host.equals(d)||host.endsWith("."+d));}catch(Exception e){return false;}}
+}

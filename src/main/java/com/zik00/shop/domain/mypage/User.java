@@ -147,11 +147,12 @@ public class User {
     }
 
     public void adjustRewardPoint(int amount) {
-        int nextBalance = rewardPoint + amount;
+        long nextBalance = (long) rewardPoint + amount;
         if (nextBalance < 0) {
             throw new IllegalArgumentException("보유 포인트보다 많이 차감할 수 없습니다.");
         }
-        rewardPoint = nextBalance;
+        if (nextBalance > Integer.MAX_VALUE) throw new IllegalArgumentException("포인트 누적 한도를 초과할 수 없습니다.");
+        rewardPoint = (int) nextBalance;
     }
 
     public void changeMemberStatus(String status) {

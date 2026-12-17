@@ -1,5 +1,16 @@
+import {WorkQueuePage} from './components/agency_management/operations/WorkQueuePage';
+import { MemberManagementNav } from './components/member_management/MemberManagementNav';
+import { BoardManagementNav } from './components/board_management/BoardManagementNav';
+import { WebManagementNav } from './components/Web_management/WebManagementNav';
+import { SettingsManagementNav } from './components/settings_management/SettingsManagementNav';
 
+import { AgencyManagementNav } from './components/agency_management/AgencyManagementNav';
+import { FulfillmentPage } from './components/agency_management/fulfillment/FulfillmentPage';
 import { WarehousePage } from './components/agency_management/warehouse/WarehousePage';
+import {lazy,Suspense} from 'react';
+import type {LogisticsMode} from './components/agency_management/operations/LogisticsOperationsPage';
+const LazyLogisticsOperationsPage=lazy(()=>import('./components/agency_management/operations/LogisticsOperationsPage').then(module=>({default:module.LogisticsOperationsPage})));
+function LogisticsOperationsPage({mode}:{mode:LogisticsMode}){return <Suspense fallback={<p>불러오는 중...</p>}><LazyLogisticsOperationsPage mode={mode}/></Suspense>;}
 import {
   Briefcase,
   CircleAlert,
@@ -27,7 +38,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { NavLink, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { NavLink, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { NoticeCreatePage } from './components/board_management/notice_create/NoticeCreatePage';
 import { NoticeManagementPage } from './components/board_management/notice_management/NoticeManagementPage';
 import { OneToOneInquiryPage } from './components/board_management/one_to_one_inquiry/OneToOneInquiryPage';
@@ -56,9 +67,10 @@ import { CompanyInfoPage } from './components/settings_management/company_info/C
 import { RegistrationTermsPage } from './components/settings_management/registration_terms/RegistrationTermsPage';
 import { ReferralRewardPage } from './components/settings_management/referral_reward/ReferralRewardPage';
 import { CountryPaymentMethodPage } from './components/settings_management/country_payment_method/CountryPaymentMethodPage';
+const LazyIntegrationSettingsPage=lazy(()=>import('./components/settings_management/operations/IntegrationSettingsPage').then(module=>({default:module.IntegrationSettingsPage})));
+function IntegrationSettingsPage(){return <Suspense fallback={<p>설정을 불러오는 중...</p>}><LazyIntegrationSettingsPage/></Suspense>;}
 import { OperationsStatusPage } from './components/settings_management/operations/OperationsStatusPage';
 import { MarketplaceSettingsPage } from './components/settings_management/marketplace/MarketplaceSettingsPage';
-import { ShoppingApiIntegrationPage } from './components/settings_management/api_integration/ShoppingApiIntegrationPage';
 import { AgencyDashboardPage } from './components/agency_management/dashboard/AgencyDashboardPage';
 import { OrderProductsPage } from './components/agency_management/order_products/OrderProductsPage';
 import { PaymentHistoryPage } from './components/agency_management/payment_history/PaymentHistoryPage';
@@ -262,11 +274,22 @@ function App() {
         <Route path="/admin/members/reward-points" element={<RewardPointPage />} />
         <Route path="/admin/agency" element={<Navigate to="/admin/agency/dashboard" replace />} />
         <Route path="/admin/agency/dashboard" element={<AgencyDashboardPage />} />
+        <Route path="/admin/agency/work-queue" element={<WorkQueuePage/>}/><Route path="/admin/agency/inbound-progress" element={<LogisticsOperationsPage key="progress" mode="progress"/>}/>
+        <Route path="/admin/agency/evidence" element={<LogisticsOperationsPage key="photos" mode="photos"/>}/>
+        <Route path="/admin/agency/dispatch-scan" element={<LogisticsOperationsPage key="scan" mode="scan"/>}/>
+        <Route path="/admin/agency/cases" element={<LogisticsOperationsPage key="cases" mode="cases"/>}/>
+        <Route path="/admin/agency/bulk" element={<LogisticsOperationsPage key="bulk" mode="bulk"/>}/>
+        <Route path="/admin/agency/delays" element={<LogisticsOperationsPage key="delays" mode="delays"/>}/>
         <Route path="/admin/agency/requests" element={<Navigate to="/admin/agency/order-products" replace />} />
         <Route path="/admin/agency/warehouse" element={<WarehousePage key="arrival" />} />
         <Route path="/admin/agency/warehouse/no-data" element={<WarehousePage key="no-data" mode="no-data" />} />
         <Route path="/admin/agency/no-data" element={<Navigate to="/admin/agency/warehouse/no-data" replace />} />
           <Route path="/admin/agency/order-products" element={<OrderProductsPage />} />
+        <Route path="/admin/agency/purchase" element={<FulfillmentPage key="purchase" mode="purchase" />} />
+        <Route path="/admin/agency/inspection" element={<FulfillmentPage key="inspection" mode="inspection" />} />
+        <Route path="/admin/agency/packing" element={<FulfillmentPage key="packing" mode="packing" />} />
+        <Route path="/admin/agency/shipping" element={<FulfillmentPage key="shipping" mode="shipping" />} />
+        <Route path="/admin/agency/settlements" element={<FulfillmentPage key="settlements" mode="settlements" />} />
         <Route path="/admin/agency/payment-history" element={<PaymentHistoryPage />} />
         <Route path="/admin/boards" element={<Navigate to="/admin/boards/notices/new" replace />} />
         <Route path="/admin/boards/notices/new" element={<NoticeCreatePage />} />
@@ -284,7 +307,8 @@ function App() {
         <Route path="/admin/homepage/recommended-products" element={<RecommendedProductPage />} />
         <Route path="/admin/homepage/terms" element={<TermsOfServiceManagementPage />} />
         <Route path="/admin/homepage/privacy" element={<PrivacyPolicyManagementPage />} />
-        <Route path="/admin/coupons" element={<CouponManagementPage />} />
+        <Route path="/admin/coupons" element={<Navigate to="/admin/coupons/history" replace />} />
+        {couponPages.map(([tab]) => <Route key={tab} path={'/admin/coupons/'+tab} element={<CouponManagementPage activeTab={tab} />} />)}
         <Route path="/admin/settings" element={<Navigate to="/admin/settings/admins" replace />} />
         <Route path="/admin/settings/admins" element={<AdminManagementPage />} />
         <Route path="/admin/settings/member-grades" element={<MemberGradePage />} />
@@ -293,10 +317,10 @@ function App() {
         <Route path="/admin/settings/registration-terms" element={<RegistrationTermsPage />} />
         <Route path="/admin/settings/referral-reward" element={<ReferralRewardPage />} />
         <Route path="/admin/settings/country-payment-methods" element={<CountryPaymentMethodPage />} />
+        <Route path="/admin/settings/integrations" element={<IntegrationSettingsPage />} />
         <Route path="/admin/settings/operations" element={<OperationsStatusPage />} />
         <Route path="/admin/settings/marketplace" element={<MarketplaceSettingsPage />} />
 
-        <Route path="/admin/settings/shopping-api-integrations" element={<ShoppingApiIntegrationPage />} />
         <Route path="/admin/settings/mail-address" element={<MailAddressManagementPage />} />
         <Route path="/admin/settings/mail" element={<MailManagementPage />} />
         <Route path="/admin/settings/signup-mail" element={<Navigate to="/admin/settings/mail" replace />} />
@@ -433,19 +457,12 @@ function Shell({
         <NavLink className="admin-brand" to="/admin/agency" aria-label="대행관리로 이동">
           <LayoutDashboard size={22} />
           <div>
-            <strong>ZIK00</strong>
+            <strong>KOREA FIND.</strong>
             <span>Admin</span>
           </div>
         </NavLink>
 
-        <nav className="admin-nav-list" aria-label="관리자 메뉴">
-          {adminNavItems.map((item) => (
-            <NavLink key={item.path} to={item.path} className={({ isActive }) => `admin-nav-item ${isActive ? 'is-active' : ''}`}>
-              <item.icon size={18} />
-              <span>{item.label}</span>
-            </NavLink>
-          ))}
-        </nav>
+        <AdminNavigation />
 
         <div className="admin-account">
           <div>
@@ -1044,11 +1061,10 @@ function InquiryImageGrid({ images }: { images: InquiryImage[] }) {
   );
 }
 
-function CouponManagementPage() {
+function CouponManagementPage({ activeTab }: { activeTab: typeof couponPages[number][0] }) {
   const [templates, setTemplates] = useState<CouponTemplate[]>([]);
   const [issuedCoupons, setIssuedCoupons] = useState<IssuedCoupon[]>([]);
   const [members, setMembers] = useState<MemberSummary[]>([]);
-  const [activeTab, setActiveTab] = useState<'history' | 'member' | 'guest' | 'event'>('history');
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -1256,20 +1272,6 @@ function CouponManagementPage() {
       )}
       {successMessage && <div className="admin-success-line">{successMessage}</div>}
 
-      <div className="admin-coupon-tabs" role="tablist" aria-label="쿠폰관리 메뉴">
-        <button className={activeTab === 'history' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('history')}>
-          <TicketPercent size={16} />쿠폰발급내역
-        </button>
-        <button className={activeTab === 'member' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('member')}>
-          <UserRound size={16} />회원쿠폰발급
-        </button>
-        <button className={activeTab === 'guest' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('guest')}>
-          <Inbox size={16} />비회원쿠폰발급
-        </button>
-        <button className={activeTab === 'event' ? 'is-active' : ''} type="button" onClick={() => setActiveTab('event')}>
-          <SlidersHorizontal size={16} />쿠폰발급이벤트설정
-        </button>
-      </div>
 
       {activeTab === 'history' && (
         <CouponHistoryPanel issuedCoupons={issuedCoupons} isLoading={isLoading} onDelete={handleDeleteIssuedCoupon} />
@@ -1835,6 +1837,7 @@ function requiresCsrfToken(method: string | undefined) {
 }
 
 async function errorMessage(response: Response) {
+  if(response.status===502||response.status===503)return '백엔드 서버에 연결할 수 없습니다. zik00 폴더에서 백엔드(8080)가 실행 중인지 확인해 주세요. 로컬 API가 정상이라면 터널의 API 연결 대상을 확인해 주세요.';
   try {
     const body = (await response.json()) as { message?: string; error?: string; detail?: string };
     return body.message || body.detail || body.error || `요청 실패 (${response.status})`;
@@ -1876,3 +1879,49 @@ function formatTemplateDiscount(template: CouponTemplate) {
 }
 
 export default App;
+
+const couponPages = [
+  ['history', '쿠폰발급내역', TicketPercent],
+  ['member', '회원쿠폰발급', UserRound],
+  ['guest', '비회원쿠폰발급', Inbox],
+  ['event', '쿠폰발급이벤트설정', SlidersHorizontal],
+] as const;
+
+function CouponManagementNav() {
+  return <ul className="admin-agency-submenu" aria-label="쿠폰관리 하위 메뉴">
+    {couponPages.map(([tab, label, Icon]) => (
+      <li key={tab}>
+        <NavLink to={'/admin/coupons/' + tab} end><Icon size={15} aria-hidden="true" /><span>{label}</span></NavLink>
+      </li>
+    ))}
+  </ul>;
+}
+
+const adminSubmenus: Record<string, () => ReactNode> = {
+  '/admin/agency': AgencyManagementNav,
+  '/admin/members': MemberManagementNav,
+  '/admin/boards': BoardManagementNav,
+  '/admin/homepage': WebManagementNav,
+  '/admin/coupons': CouponManagementNav,
+  '/admin/settings': SettingsManagementNav,
+};
+
+function AdminNavigation() {
+  const { pathname } = useLocation();
+
+  return <nav className="admin-nav-list" aria-label="관리자 메뉴">
+    {adminNavItems.map((item) => {
+      const Submenu = adminSubmenus[item.path];
+      const expanded = pathname === item.path || pathname.startsWith(item.path + '/');
+      return (
+        <div className="admin-agency-group" key={item.path}>
+          <NavLink to={item.path} className={({ isActive }) => `admin-nav-item ${isActive ? 'is-active' : ''}`}>
+            <item.icon size={18} />
+            <span>{item.label}</span>
+          </NavLink>
+          {expanded && Submenu && <Submenu />}
+        </div>
+      );
+    })}
+  </nav>;
+}

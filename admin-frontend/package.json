@@ -8,6 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test:orders": "node scripts/test-order-management-list.mjs",
+    "test:work-queue": "node scripts/test-work-queue.mjs",
+    "test:integrations": "node scripts/test-integration-settings.mjs",
+    "test:country-payments": "node scripts/test-country-payments.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

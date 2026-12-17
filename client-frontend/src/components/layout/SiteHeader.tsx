@@ -14,8 +14,8 @@ import SearchBox from '../search/SearchBox';
 function Brand() {
   const { copy } = useLocale();
   return (
-    <a className="brand" href="/#top" aria-label={`ZIK:00 ${copy.header.navigation[0]}`}>
-      <span>ZIK</span><strong>:00</strong>
+    <a className="brand" href="/#top" aria-label={`KOREA FIND. ${copy.header.navigation[0]}`}>
+      <span>KOREA FIND.</span>
     </a>
   );
 }

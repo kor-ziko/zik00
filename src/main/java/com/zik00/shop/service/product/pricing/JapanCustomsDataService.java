@@ -16,6 +16,7 @@ public class JapanCustomsDataService {
     private final JapanCustomsSnapshotHistoryStore historyStore;
     private final OfficialJapanCustomsClient client;
     private volatile JapanCustomsSnapshot lastKnownSnapshot;
+    private volatile String sources;private volatile boolean sourceRefreshFailed;
 
     public JapanCustomsDataService(
             JapanCustomsSnapshotStore store,
@@ -28,11 +29,13 @@ public class JapanCustomsDataService {
     }
 
     public SnapshotView current() {
+        String currentSources=client.sourceRevision();
         JapanCustomsSnapshot snapshot = loadStored();
+        if(sources==null)sources=currentSources;else if(!java.util.Objects.equals(sources,currentSources)){sources=currentSources;var refreshed=refreshNow();if(refreshed!=null)snapshot=refreshed;}
         if (snapshot == null) snapshot = refreshNow();
         if (snapshot == null) snapshot = lastKnownSnapshot;
         if (snapshot == null) snapshot = client.fallback();
-        boolean stale = snapshot.fallback()
+        boolean stale = sourceRefreshFailed || snapshot.fallback()
                 || snapshot.fetchedAt().isBefore(Instant.now().minus(STALE_AFTER));
         return new SnapshotView(snapshot, stale);
     }
@@ -47,7 +50,8 @@ public class JapanCustomsDataService {
 
     private synchronized JapanCustomsSnapshot refreshNow() {
         try {
-            JapanCustomsSnapshot snapshot = client.refresh();
+            sources=client.sourceRevision();
+            JapanCustomsSnapshot snapshot = client.refresh();sourceRefreshFailed=false;
             lastKnownSnapshot = snapshot;
             try {
                 historyStore.save(snapshot);
@@ -61,6 +65,7 @@ public class JapanCustomsDataService {
             }
             return snapshot;
         } catch (RuntimeException exception) {
+            sourceRefreshFailed=true;
             log.warn("일본 세관 일일 자료 갱신에 실패해 마지막 정상 자료를 유지합니다: {}", exception.getMessage());
             return lastKnownSnapshot;
         }

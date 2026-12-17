@@ -23,9 +23,9 @@ class LandedPriceServiceTest {
         when(shipping.estimate(anyString(), anyString(), anyInt(), isNull())).thenReturn(
                 new InternationalShippingEstimator.Estimate(null, 500, true, 1000, 1000, 2860, 2860, "배송비"));
         var settings = mock(com.zik00.shop.service.marketplace.MarketplacePurchaseOptionsService.class);
-        when(settings.pricing(BigDecimal.ZERO, 0, 0)).thenReturn(
+        when(settings.pricing(BigDecimal.ZERO, 0)).thenReturn(
                 new com.zik00.shop.service.marketplace.MarketplacePurchaseOptionsService.Pricing(
-                        new BigDecimal("0.05"), 0, 0));
+                        new BigDecimal("0.05"), 0));
         LandedPriceService service = new LandedPriceService(exchangeRate, shipping, BigDecimal.ZERO);
         service.marketplaceOptions(settings);
 

@@ -16,6 +16,8 @@ import tools.jackson.databind.ObjectMapper;
 public class JapanCustomsSnapshotHistoryStore {
     private static final BigDecimal DEFAULT_CONSUMPTION_TAX_RATE = new BigDecimal("0.10");
 
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.integrations.ConnectedServiceSettings connected;
+    private String source(String key,String fallback){return connected==null?fallback:connected.value(key,fallback);}
     private final JapanCustomsSnapshotRepository repository;
     private final ObjectMapper objectMapper;
     private final String exchangeSourceUrl;
@@ -41,7 +43,7 @@ public class JapanCustomsSnapshotHistoryStore {
             repository.save(new JapanCustomsSnapshotEntity(
                     snapshot.krwToJpyRate(), snapshot.rateFrom(), snapshot.rateTo(),
                     objectMapper.writeValueAsString(snapshot.simplifiedTariffRates()),
-                    taxRate(snapshot), exchangeSourceUrl, tariffSourceUrl,
+                    taxRate(snapshot), source("customsExchangeUrl",exchangeSourceUrl), source("customsTariffUrl",tariffSourceUrl),
                     snapshot.fetchedAt(), snapshot.fallback()
             ));
         } catch (JacksonException exception) {

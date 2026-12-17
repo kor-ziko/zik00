@@ -4,22 +4,33 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { agencyManagementApi, type AgencyDashboard } from '../../../api/agencyManagement';
 import { useAdminPageRefresh } from '../../../hooks/useAdminPageRefresh';
+import {LogisticsDelaySummary} from '../operations/LogisticsDelaySummary';
 import { AgencyPageHeader } from '../AgencyManagementNav';
+import {fulfillmentApi,type Parcel,type Adjustment,type InspectionView} from '../../../api/fulfillment';
 
 export function AgencyDashboardPage() {
   const [data, setData] = useState<AgencyDashboard | null>(null);
   const [message, setMessage] = useState('');
+  const [flow,setFlow]=useState<{parcels:Parcel[];adjustments:Adjustment[];inspections:InspectionView[]}|null>(null);
   const load = useCallback(async () => {
     setMessage('');
-    try { setData(await agencyManagementApi.dashboard()); }
+    try { const [data,parcels,adjustments,inspections]=await Promise.all([agencyManagementApi.dashboard(),fulfillmentApi.parcels(),fulfillmentApi.adjustments(),fulfillmentApi.inspections()]);setData(data);setFlow({parcels,adjustments,inspections}); }
     catch (error) { setMessage(errorOf(error)); }
   }, []);
   useEffect(() => { void load(); }, [load]);
   useAdminPageRefresh(load);
 
   return <section className="admin-page">
-    <AgencyPageHeader title="대행종합관리" description="주문, 진행 상태와 결제 현황을 한 화면에서 확인합니다." />
+    <AgencyPageHeader title="구매·물류 운영 현황" description="결제 후 한국 현지 구매 → 입고·검수 → 선택 합배송·포장 → 국제배송 → 수령·차액 정산 순서로 처리합니다." />
+    <LogisticsDelaySummary/><p><NavLink className="warehouse-action-button" to="/admin/agency/work-queue">통합 작업함 열기 — 입고·검수·출고 대기 모아보기</NavLink></p>
     {message && <p className="member-message error">{message}</p>}
+    <div className="flow-dashboard-links">
+      <NavLink to="/admin/agency/inspection">검수 대기·보류 <strong>{flow?flow.inspections.filter(v=>!v.receipt.dispatchedAt&&(!v.current||v.inspection?.result!=='PASS')).length:'—'}</strong></NavLink>
+      <NavLink to="/admin/agency/packing">포장·정산 중 <strong>{flow?flow.parcels.filter(p=>p.state==='PACKING').length:'—'}</strong></NavLink>
+      <NavLink to="/admin/agency/shipping">국제배송 중 <strong>{flow?flow.parcels.filter(p=>p.state==='SHIPPED').length:'—'}</strong></NavLink>
+      <NavLink to="/admin/agency/settlements">추가 결제 대기 <strong>{flow?flow.adjustments.filter(a=>a.kind==='CHARGE'&&['PENDING','PAYMENT_PENDING'].includes(a.state)).length:'—'}</strong></NavLink>
+      <NavLink to="/admin/agency/settlements">환불 대기 <strong>{flow?flow.adjustments.filter(a=>a.kind==='REFUND'&&a.state==='PENDING').length:'—'}</strong></NavLink>
+    </div><p className="flow-description">검수는 최신 입고 500건, 포장·배송·차액 정산은 각 최신 200건 기준입니다. 전체 주문·원 결제 집계는 아래에서 확인하세요.</p>
     <div className="agency-summary-grid">
       <Summary icon={<PackageCheck size={20}/>} label="전체 주문" value={`${data?.totalOrders ?? 0}건`} />
       <Summary icon={<Clock3 size={20}/>} label="오늘 주문" value={`${data?.todayOrders ?? 0}건`} />

@@ -46,6 +46,8 @@ public class EximbayGateway {
 
     public boolean configured() { return properties.configured(); }
     public boolean testMode() { return properties.isTest(); }
+    public boolean sandbox() { return properties.isTest(); }
+
     public boolean testSimulationEnabled() { return properties.testSimulationEnabled(); }
 
     public List<PaymentMethodResponse> paymentMethods() {
@@ -128,9 +130,54 @@ public class EximbayGateway {
                 + (message == null || message.isBlank() ? "" : "&message=" + url(message));
     }
 
+    public String refund(String orderId, String currency, long originalAmount, long amount, String refundId) {
+        if (!configured() || sandbox()) throw bad("운영 엑심베이 설정이 필요합니다.");
+        var payment = Map.of("order_id", orderId, "currency", currency, "amount", Long.toString(originalAmount), "lang", "EN");
+        var lookup = post("/v1/payments/retrieve", Map.of("mid", properties.mid(), "key_field", "order_id", "payment", payment));
+        var original = lookup.path("payment");
+        String transactionId = original.path("transaction_id").asString("");
+        if (!"0000".equals(lookup.path("rescode").asString()) || !orderId.equals(original.path("order_id").asString())
+                || !currency.equals(original.path("currency").asString()) || !matchesAmount(original.path("amount"), originalAmount)
+                || !transactionId.matches("[A-Za-z0-9_-]{1,100}")) throw bad("원 결제 승인을 확인할 수 없습니다.");
+
+        var previous = post("/v1/payments/retrieve", Map.of("mid", properties.mid(), "key_field", "refund_id",
+                "payment", Map.of("order_id", orderId, "currency", currency, "amount", Long.toString(originalAmount),
+                        "lang", "EN", "transaction_id", transactionId, "refund_id", refundId)));
+        if ("0000".equals(previous.path("rescode").asString())) {
+            return verifiedRefund(previous, orderId, currency, amount, refundId);
+        }
+        String balance = original.path("balance").asString("");
+        try {
+            if (new BigDecimal(balance).compareTo(BigDecimal.valueOf(amount)) < 0) throw bad("PG 환불 가능 잔액이 부족합니다.");
+        } catch (NumberFormatException invalid) {
+            throw bad("PG 환불 가능 잔액을 확인할 수 없습니다.");
+        }
+        var response = post("/v1/payments/" + transactionId + "/cancel", Map.of("mid", properties.mid(),
+                "payment", Map.of("order_id", orderId, "currency", currency, "amount", Long.toString(originalAmount), "balance", balance, "lang", "EN"),
+                "refund", Map.of("refund_type", amount == originalAmount ? "F" : "P", "refund_amount", Long.toString(amount),
+                        "refund_id", refundId, "reason", "Order adjustment")));
+        return verifiedRefund(response, orderId, currency, amount, refundId);
+    }
+
+    private String verifiedRefund(JsonNode response, String orderId, String currency, long amount, String refundId) {
+        var refund = response.path("refund");
+        var payment = response.path("payment");
+        String reference = refund.path("refund_transaction_id").asString("");
+        if (!"0000".equals(response.path("rescode").asString()) || !refundId.equals(refund.path("refund_id").asString())
+                || !matchesAmount(refund.path("refund_amount"), amount) || !orderId.equals(payment.path("order_id").asString())
+                || !currency.equals(payment.path("currency").asString()) || !reference.matches("[A-Za-z0-9_-]{1,100}"))
+            throw bad("PG 환불 결과를 확인하지 못했습니다. 같은 환불 건에서 결과를 다시 확인해 주세요.");
+        return "PG:" + reference;
+    }
+
+    private boolean matchesAmount(JsonNode value, long amount) {
+        try { return new BigDecimal(value.asString("")).compareTo(BigDecimal.valueOf(amount)) == 0; }
+        catch (NumberFormatException invalid) { return false; }
+    }
+
     private JsonNode post(String path, Object body) {
         try {
-            String response = restClient.post().uri(path).body(body).retrieve().body(String.class);
+            String response = restClient.post().uri(properties.apiBaseUrl()+path).headers(headers->headers.set(HttpHeaders.AUTHORIZATION,basicAuthorization(properties.apiKey()))).body(body).retrieve().body(String.class);
             return objectMapper.readTree(response == null ? "{}" : response);
         } catch (RestClientException | JacksonException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "엑심베이 서버에 연결하지 못했습니다.", exception);

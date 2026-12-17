@@ -24,7 +24,7 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   background: #ffffff;
 }
@@ -2724,11 +2724,6 @@ img {
   color: #191919;
 }
 
-.social-login-button.line {
-  border-color: #06b94f;
-  background: #06c755;
-  color: #fff;
-}
 
 .social-login-mark {
   display: grid;
@@ -2741,11 +2736,6 @@ img {
   font-weight: 900;
 }
 
-.line-mark {
-  border: 0;
-  font-size: 8px;
-  letter-spacing: -.04em;
-}
 
 .login-divider {
   display: flex;
@@ -5890,3 +5880,9 @@ img {
   .payment-result-page section { padding: 50px 10px; }
   .payment-result-page section > div { flex-direction: column; }
 }
+
+.google-login-button[aria-disabled='true'],.social-login-button[aria-disabled='true']{opacity:.5;cursor:not-allowed;}
+
+.social-login-button.naver{background:#03c75a;color:#fff;border-color:#03c75a}.social-login-button.naver:hover{background:#02b350;color:#fff;}
+
+.social-login-button.line{background:#06c755;color:#fff;border-color:#06c755}.social-login-button.line[aria-disabled=true]{background:#e2e8f0;color:#64748b;border-color:#cbd5e1}

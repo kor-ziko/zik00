@@ -9,21 +9,13 @@ const pages = [
 ];
 
 export function BoardManagementNav() {
-  return (
-    <nav className="board-tabs" aria-label="게시판 관리 메뉴">
-      {pages.map(({ to, label, icon: Icon }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={to === '/admin/boards/notices'}
-          className={({ isActive }) => `board-tab${isActive ? ' active' : ''}`}
-        >
-          <Icon size={17} />
-          <span>{label}</span>
-        </NavLink>
-      ))}
-    </nav>
-  );
+  return <ul className="admin-agency-submenu" aria-label="게시판 관리 하위 메뉴">
+    {pages.map(({ to, label, icon: Icon }) => (
+      <li key={to}>
+        <NavLink to={to} end><Icon size={15} aria-hidden="true" /><span>{label}</span></NavLink>
+      </li>
+    ))}
+  </ul>;
 }
 
 export function BoardPageHeader({ title }: { title: string; description?: string }) {
@@ -32,7 +24,6 @@ export function BoardPageHeader({ title }: { title: string; description?: string
       <div className="admin-page-header">
         <div><p className="admin-eyebrow">게시판 관리</p><h1>{title}</h1></div>
       </div>
-      <BoardManagementNav />
     </>
   );
 }

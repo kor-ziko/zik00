@@ -41,6 +41,8 @@ import tools.jackson.databind.ObjectMapper;
 @Transactional(readOnly = true)
 public class PaymentService {
     private ShippingPaymentService shippingPayments;
+    private AdjustmentPaymentService adjustmentPayments;
+    @org.springframework.beans.factory.annotation.Autowired void adjustmentPayments(AdjustmentPaymentService service){adjustmentPayments=service;}
     private CountryPaymentMethods countryPaymentMethods;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -245,6 +247,7 @@ public class PaymentService {
     }
 
     private EximbayProcessingResult processVerifiedResult(EximbayGateway.Result result, boolean simulated) {
+        simulated = simulated || paymentGateway.sandbox();
         var recorded = paymentTransactionRepository.findByOrderNumber(result.paymentId());
         if (recorded.isPresent()) {
             var transaction = recorded.get();
@@ -266,6 +269,10 @@ public class PaymentService {
             throw bad("엑심베이 결제 금액 또는 통화가 주문 정보와 일치하지 않습니다.");
         }
 
+        if (pending.adjustmentId() != null) {
+            adjustmentPayments.result(pending,result,simulated);
+            return new EximbayProcessingResult(result.paymentId(),result.state(),result.message());
+        }
         if (pending.shippingInvoiceId() != null) {
             shippingPayments.result(pending, result, simulated);
             return new EximbayProcessingResult(result.paymentId(), result.state(), result.message());
@@ -292,7 +299,7 @@ public class PaymentService {
                     pending.items().get(index).chargedShippingFeeJpy(),
                     pending.items().get(index).sourceUrl(), pending.items().get(index).sourceUnitPrice(),
                     pending.items().get(index).sourceCurrency(), pending.currency()
-            ));
+            ).withSelectedOptions(objectMapper.writeValueAsString(pending.items().get(index).selectedOptions())));
         }
         if (!paymentTransactionRepository.existsByOrderNumber(result.paymentId())) {
             paymentTransactionRepository.save(new PaymentTransaction(

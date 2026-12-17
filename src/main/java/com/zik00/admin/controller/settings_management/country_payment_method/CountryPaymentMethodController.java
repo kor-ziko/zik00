@@ -26,12 +26,12 @@ public class CountryPaymentMethodController extends SettingEntryControllerSuppor
                 .sorted(Comparator.comparing(CountryResponse::name))
                 .toList();
         List<PaymentMethodResponse> methods = Arrays.stream(EximbayPaymentMethod.values())
-                .map(method -> new PaymentMethodResponse(method.code(), method.label(), method.description()))
+                .map(method -> new PaymentMethodResponse(method.code(), method.label(), method.description(), method.countries(), method.category()))
                 .toList();
         return new CatalogResponse(countries, methods);
     }
 
     public record CatalogResponse(List<CountryResponse> countries, List<PaymentMethodResponse> paymentMethods) {}
     public record CountryResponse(String code, String name) {}
-    public record PaymentMethodResponse(String code, String label, String description) {}
+    public record PaymentMethodResponse(String code, String label, String description, java.util.Set<String> countries, String category) {}
 }

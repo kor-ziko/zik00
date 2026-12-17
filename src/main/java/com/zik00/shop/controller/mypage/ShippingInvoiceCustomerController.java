@@ -13,5 +13,5 @@ public class ShippingInvoiceCustomerController {
  private final ShippingInvoiceService invoices;private final ShippingPaymentService payment;private final AuthenticatedUserService auth;
  public ShippingInvoiceCustomerController(ShippingInvoiceService invoices,ShippingPaymentService payment,AuthenticatedUserService auth){this.invoices=invoices;this.payment=payment;this.auth=auth;}
  @GetMapping public List<ShippingInvoice> all(){return invoices.member(auth.getCurrentUser().getMemberId());}
- @PostMapping("/{id}/payment") public ShippingPaymentService.Prepared payment(@PathVariable long id,@Valid @RequestBody Prepare request){return payment.prepare(id,request.countryCode()==null?"KR":request.countryCode());}
+ @PostMapping("/{id}/payment") public ShippingPaymentService.Prepared payment(@PathVariable long id,@Valid @RequestBody Prepare request){return payment.prepare(id,request.countryCode()==null?"JP":request.countryCode());}
 }

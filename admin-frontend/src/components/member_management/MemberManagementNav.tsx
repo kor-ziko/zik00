@@ -8,12 +8,15 @@ const pages = [
 ] as const;
 
 export function MemberManagementNav() {
-  return <nav className="member-management-tabs" aria-label="회원 관리 메뉴">{pages.map(([to, label, Icon]) =>
-    <NavLink key={to} to={to} className={({ isActive }) => `member-management-tab${isActive ? ' active' : ''}`}>
-      <Icon size={16} /><span>{label}</span>
-    </NavLink>)}</nav>;
+  return <ul className="admin-agency-submenu" aria-label="회원 관리 하위 메뉴">
+    {pages.map(([to, label, Icon]) => (
+      <li key={to}>
+        <NavLink to={to} end><Icon size={15} aria-hidden="true" /><span>{label}</span></NavLink>
+      </li>
+    ))}
+  </ul>;
 }
 
 export function MemberPageHeader({ title }: { title: string; description?: string }) {
-  return <><div className="admin-page-header"><div><p className="admin-eyebrow">회원 관리</p><h1>{title}</h1></div></div><MemberManagementNav /></>;
+  return <><div className="admin-page-header"><div><p className="admin-eyebrow">회원 관리</p><h1>{title}</h1></div></div></>;
 }

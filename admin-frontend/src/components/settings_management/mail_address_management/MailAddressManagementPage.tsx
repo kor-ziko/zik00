@@ -8,7 +8,7 @@ const providerLabels:Record<MailProvider,string>={NAVER:'네이버 메일',GMAIL
 const providerHosts:Record<Exclude<MailProvider,'CUSTOM'>,string>={NAVER:'smtp.naver.com',GMAIL:'smtp.gmail.com'};
 const blank=():MailAddressPayload=>({provider:'NAVER',host:providerHosts.NAVER,port:587,username:'',password:'',senderName:'ZIK:00',active:true});
 
-export function MailAddressManagementPage(){
+export function MailAddressManagementPage({embedded=false,onSaved}:{embedded?:boolean;onSaved?:(configured:boolean)=>void}){
   const [form,setForm]=useState<MailAddressPayload>(blank);
   const [passwordConfigured,setPasswordConfigured]=useState(false);
   const [showPassword,setShowPassword]=useState(false);
@@ -23,10 +23,10 @@ export function MailAddressManagementPage(){
   useAdminPageRefresh(load);
 
   function changeProvider(provider:MailProvider){setForm(value=>({...value,provider,host:provider==='CUSTOM'?'':providerHosts[provider],port:587}))}
-  async function save(){const validation=validate(form,passwordConfigured);if(validation){setMessage(validation);return}setSaving(true);setMessage('');try{const saved=await mailAddressApi.save(form);setForm(value=>({...value,host:saved.host,password:''}));setPasswordConfigured(saved.passwordConfigured);setStatus(await mailAddressApi.status());setMessage('회사 발신 메일 정보를 저장했습니다.')}catch(error){setMessage(errorText(error))}finally{setSaving(false)}}
-  async function test(){const validation=validate(form,passwordConfigured);if(validation){setMessage(validation);return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testRecipient.trim())){setMessage('테스트 메일을 받을 주소를 정확히 입력해주세요.');return}setTesting(true);setMessage('');try{const saved=await mailAddressApi.save(form);setForm(value=>({...value,host:saved.host,password:''}));setPasswordConfigured(saved.passwordConfigured);await mailAddressApi.test(testRecipient.trim());setStatus(await mailAddressApi.status());setMessage('현재 입력한 설정을 저장하고 테스트 메일을 발송했습니다. 받은편지함과 스팸함을 확인해주세요.')}catch(error){setMessage(errorText(error))}finally{setTesting(false)}}
+  async function save(){const validation=validate(form,passwordConfigured);if(validation){setMessage(validation);return}setSaving(true);setMessage('');try{const saved=await mailAddressApi.save(form);setForm(value=>({...value,host:saved.host,password:''}));setPasswordConfigured(saved.passwordConfigured);onSaved?.(saved.active&&saved.passwordConfigured);setStatus(await mailAddressApi.status());setMessage('회사 발신 메일 정보를 저장했습니다.')}catch(error){setMessage(errorText(error))}finally{setSaving(false)}}
+  async function test(){const validation=validate(form,passwordConfigured);if(validation){setMessage(validation);return}if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testRecipient.trim())){setMessage('테스트 메일을 받을 주소를 정확히 입력해주세요.');return}setTesting(true);setMessage('');try{const saved=await mailAddressApi.save(form);setForm(value=>({...value,host:saved.host,password:''}));setPasswordConfigured(saved.passwordConfigured);onSaved?.(saved.active&&saved.passwordConfigured);await mailAddressApi.test(testRecipient.trim());setStatus(await mailAddressApi.status());setMessage('현재 입력한 설정을 저장하고 테스트 메일을 발송했습니다. 받은편지함과 스팸함을 확인해주세요.')}catch(error){setMessage(errorText(error))}finally{setTesting(false)}}
 
-  return <section className="admin-page"><SettingsPageHeader title="메일주소관리" description="자동 메일에 사용할 회사 발신 계정을 등록하고 연결 상태를 확인합니다."/><div className="settings-content-layout singleton"><div className="settings-editor">
+  return <section className={embedded?'integration-mail-settings':'admin-page'}>{!embedded&&<SettingsPageHeader title="발신 메일 계정 설정" description="자동 메일에 사용할 회사 발신 계정을 등록하고 연결 상태를 확인합니다."/>}<div className="settings-content-layout singleton"><div className="settings-editor">
     <div className={`mail-delivery-status ${status?.configured?'ready':'warning'}`}><strong>발송 계정 상태</strong><span>{status?.message??'상태를 확인하고 있습니다.'}</span></div>
     <label>메일 서비스<select value={form.provider} onChange={event=>changeProvider(event.target.value as MailProvider)}><option value="" disabled hidden>메일 서비스를 선택하세요</option>{Object.entries(providerLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
     {form.provider==='CUSTOM'&&<div className="settings-form-grid"><label>SMTP 서버<input value={form.host} maxLength={255} placeholder="smtp.company.com" onChange={event=>setForm({...form,host:event.target.value})}/></label><label>SMTP 포트<input type="number" min="1" max="65535" value={form.port} onChange={event=>setForm({...form,port:Number(event.target.value)})}/></label></div>}

@@ -48,6 +48,8 @@ public class ProductImageProxyService {
 
     public ProxyImage fetch(String sourceUrl) {
         URI source = validateSource(sourceUrl);
+        try { com.zik00.shop.service.security.SafeWebReader.validate(source.toString()); }
+        catch (IllegalArgumentException invalid) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "公開画像のURLのみ利用できます。"); }
         HttpRequest request = HttpRequest.newBuilder(source)
                 .timeout(REQUEST_TIMEOUT)
                 .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
@@ -131,7 +133,7 @@ public class ProductImageProxyService {
     private MediaType parseImageContentType(String value) {
         try {
             MediaType contentType = MediaType.parseMediaType(value);
-            if (!"image".equalsIgnoreCase(contentType.getType())) {
+            if (!Set.of("image/jpeg", "image/png", "image/webp", "image/avif", "image/gif").contains(contentType.getType().toLowerCase(Locale.ROOT)+"/"+contentType.getSubtype().toLowerCase(Locale.ROOT))) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_GATEWAY,
                         "원본 서버 응답이 이미지가 아닙니다."

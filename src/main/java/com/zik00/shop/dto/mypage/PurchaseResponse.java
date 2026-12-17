@@ -7,6 +7,7 @@ import lombok.Getter;
 
 @Getter
 public class PurchaseResponse {
+    private long purchaseId;
     private final String orderNumber;
     private final String productName;
     private final int quantity;
@@ -15,6 +16,12 @@ public class PurchaseResponse {
     private final LocalDate orderedDate;
     private final String imageUrl;
     private final String trackingNumber;
+    private String paymentCurrency;
+
+    public PurchaseResponse withPaymentCurrency(String currency) {
+        this.paymentCurrency = currency;
+        return this;
+    }
 
     private PurchaseResponse(
             String orderNumber,
@@ -37,7 +44,7 @@ public class PurchaseResponse {
     }
 
     public static PurchaseResponse from(Purchase purchase, String imageUrl, String trackingNumber) {
-        return new PurchaseResponse(
+        PurchaseResponse result = new PurchaseResponse(
                 purchase.getOrderNumber(),
                 purchase.getProductName(),
                 purchase.getQuantity(),
@@ -45,5 +52,7 @@ public class PurchaseResponse {
                 purchase.getOrderStatus(),
                 purchase.getOrderedDate(), imageUrl, trackingNumber
         );
+        result.purchaseId = purchase.getPurchaseId();
+        return result;
     }
 }

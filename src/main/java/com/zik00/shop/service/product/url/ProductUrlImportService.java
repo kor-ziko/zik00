@@ -64,7 +64,7 @@ public class ProductUrlImportService implements DisposableBean {
 
         DiscoveredProduct product = new DiscoveredProduct(
                 productId, uri.getHost(), "기타", "브랜드 정보 없음",
-                0, null, "KRW", sourceUrl, "", null, 0,
+                0, null, com.zik00.shop.service.discovery.ShopRegion.of(sourceUrl).currency(), sourceUrl, "", null, 0,
                 uri.getHost(), "", Map.of()
         );
         urlProductCatalog.saveProduct(product);
@@ -92,11 +92,19 @@ public class ProductUrlImportService implements DisposableBean {
                 return new ProductUrlResolveResponse(productId);
             }
             throw new IllegalStateException(
-                    "이 URL의 상품 내용을 읽지 못했습니다. 원격 브라우저 설정 또는 사이트 접근 권한을 확인해 주세요."
+                    "이 URL의 상품 내용을 읽지 못했습니다. 직접 입력 기능으로 상품 내용을 입력해 주세요."
             );
         }
         urlProductCatalog.saveDetail(detail);
         return new ProductUrlResolveResponse(productId);
+    }
+
+    public ProductDetailResponse refresh(String rawUrl) {
+        URI uri=canonicalize(validateAndNormalize(rawUrl));String source=uri.toString();String id="URL-"+sha256(source).substring(0,20);
+        var product=urlProductCatalog.findProduct(id).orElseGet(()->new DiscoveredProduct(id,uri.getHost(),"기타","",0,null,com.zik00.shop.service.discovery.ShopRegion.of(source).currency(),source,"",null,0,uri.getHost(),"",Map.of()));
+        var detail=productPageExtractor.extract(product);
+        if(!containsCompleteProductInformation(detail,uri.getHost()))throw new IllegalArgumentException("최신 상품 정보를 확인하지 못했습니다. / 最新の商品情報を確認できませんでした。");
+        urlProductCatalog.saveProduct(product);urlProductCatalog.saveDetail(detail);return detail;
     }
 
     private Optional<ProductDetailResponse> findLegacyDetail(URI submittedUri, URI canonicalUri, String currentProductId) {
@@ -190,31 +198,10 @@ public class ProductUrlImportService implements DisposableBean {
     }
 
     private URI validateAndNormalize(String value) {
-        try {
-            URI uri = URI.create(value == null ? "" : value.strip());
-            String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-            if (!("http".equals(scheme) || "https".equals(scheme)) || uri.getHost() == null
-                    || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 80 && uri.getPort() != 443)) {
-                throw new IllegalArgumentException("http 또는 https 상품 URL을 입력해 주세요.");
-            }
-            for (InetAddress address : InetAddress.getAllByName(uri.getHost())) {
-                if (address.isAnyLocalAddress() || address.isLoopbackAddress() || address.isLinkLocalAddress()
-                        || address.isSiteLocalAddress() || address.isMulticastAddress()) {
-                    throw new IllegalArgumentException("내부 네트워크 주소는 사용할 수 없습니다.");
-                }
-            }
-            String path = uri.getRawPath() == null || uri.getRawPath().isBlank() ? "/" : uri.getRawPath();
-            String authority = uri.getHost().toLowerCase(Locale.ROOT)
-                    + (uri.getPort() == -1 ? "" : ":" + uri.getPort());
-            return URI.create(scheme + "://" + authority + path
-                    + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery()));
-        } catch (IllegalArgumentException exception) {
-            throw exception;
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("확인할 수 없는 상품 URL입니다.", exception);
-        }
+        String source = value == null ? "" : value.strip().replaceFirst("#.*$", "");
+        com.zik00.shop.service.discovery.ShopRegion.of(source);
+        return com.zik00.shop.service.security.SafeWebReader.validate(source);
     }
-
     private boolean containsProductInformation(ProductDetailResponse detail, String fallbackName) {
         String name = detail.name() == null ? "" : detail.name().strip();
         String normalizedName = name.toLowerCase(Locale.ROOT);

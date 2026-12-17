@@ -44,10 +44,7 @@ public class ProductPageExtractor {
     private final long defaultDomesticShippingFee;
     private final ShoppingMallProductExtractor shoppingMallExtractor = new ShoppingMallProductExtractor();
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final HttpClient httpClient = HttpClient.newBuilder()
-            .followRedirects(HttpClient.Redirect.NORMAL)
-            .connectTimeout(Duration.ofSeconds(8))
-            .build();
+
 
     public ProductPageExtractor(
             ProductImageSourceRegistry imageSourceRegistry,
@@ -106,7 +103,7 @@ public class ProductPageExtractor {
                 structured.weightGrams(), embedded.weightGrams(), page.map(this::weightFromPage).orElse(null)
         );
         boolean shippingFeeEstimated = extractedShippingFee == null;
-        long shippingFee = shippingFeeEstimated ? defaultDomesticShippingFee : extractedShippingFee;
+        long shippingFee = shippingFeeEstimated ? ("JPY".equals(currency) ? 0 : defaultDomesticShippingFee) : extractedShippingFee;
         List<String> images = new ArrayList<>(mergedImages(mall, structured, embedded, openGraph));
         if (images.isEmpty() && product.imageUrl() != null && !product.imageUrl().isBlank()) images.add(product.imageUrl());
         images = normalizeImageUrls(images, product.sourceUrl());
@@ -129,10 +126,22 @@ public class ProductPageExtractor {
                 brand, description, currency, shippingFee, shippingFeeEstimated,
                 weightGrams,
                 product.rating(), product.reviewCount(),
-                options, variants, List.of()
+                options, variants, identityTags(page.orElse(null))
         );
     }
 
+    private List<String> identityTags(Document document) {
+        if (document == null) return List.of();
+        for (Element script : document.select("script[type=application/ld+json]")) try {
+            JsonNode node = findProductNode(objectMapper.readTree(script.data()));
+            if (node == null) continue;
+            for (String key : List.of("gtin13", "gtin14", "gtin12", "gtin8", "gtin")) {
+                String id = node.path(key).asString();
+                if (id.matches("[0-9]{8}|[0-9]{12,14}")) return List.of("GTIN:" + id);
+            }
+        } catch (Exception ignored) { }
+        return List.of();
+    }
     private RenderedOptionCatalog renderedOptions(Document document) {
         Element marker = document.getElementById("zik00-rendered-options");
         if (marker == null || marker.data().isBlank()) return RenderedOptionCatalog.empty();
@@ -207,27 +216,10 @@ public class ProductPageExtractor {
 
     private Optional<Document> fetch(String sourceUrl) {
         try {
-            URI uri = validatePublicHttpUrl(sourceUrl);
-            HttpRequest request = HttpRequest.newBuilder(uri)
-                    .timeout(Duration.ofSeconds(20))
-                    .header("Accept", "text/html,application/xhtml+xml")
-                    .header("Accept-Language", "ko-KR,ko;q=0.9,en-US;q=0.8,en;q=0.7")
-                    .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                            + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.0.0 Safari/537.36")
-                    .GET()
-                    .build();
-            HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) return Optional.empty();
-            try (InputStream body = response.body()) {
-                byte[] html = body.readNBytes(MAX_HTML_BYTES);
-                return Optional.of(Jsoup.parse(new ByteArrayInputStream(html), null, response.uri().toString()));
-            }
-        } catch (Exception exception) {
-            log.info("원본 상품 페이지를 읽지 못해 검색 결과 정보를 사용합니다: {}", exception.getMessage());
-            return Optional.empty();
-        }
+            byte[] html = new com.zik00.shop.service.security.SafeWebReader().read(sourceUrl, MAX_HTML_BYTES, "text/html,application/xhtml+xml");
+            return Optional.of(Jsoup.parse(new ByteArrayInputStream(html), null, sourceUrl));
+        } catch (Exception failure) { return Optional.empty(); }
     }
-
     private ExtractedProductMetadata structuredMetadata(Document document) {
         for (Element script : document.select("script[type=application/ld+json]")) {
             try {

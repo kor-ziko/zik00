@@ -27,6 +27,36 @@ public class CartService {
     private final AuthenticatedUserService authenticatedUserService;
     private final CartRepository repository;
     private final ObjectMapper objectMapper;
+    private com.zik00.shop.service.discovery.DiscoveryService discovery;
+    private com.zik00.shop.service.product.ProductDetailService catalog;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void configureCatalog(com.zik00.shop.service.discovery.DiscoveryService discovery,
+                                 com.zik00.shop.service.product.ProductDetailService catalog) {
+        this.discovery = discovery;
+        this.catalog = catalog;
+    }
+
+    private CartCreateRequest canonical(CartCreateRequest request) {
+        if (catalog == null) return request; // Explicit constructor used by isolated repository tests.
+        var detail = request.productId().startsWith("MANUAL-") || request.productId().startsWith("URL-")
+                ? discovery.detail(request.productId())
+                : catalog.findById(request.productId()).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!"KRW".equals(detail.currency()) || detail.price() <= 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "韓国の商品を選択してください。");
+        Map<String,String> selected = request.selectedOptions() == null ? Map.of() : request.selectedOptions();
+        var options = detail.options() == null ? java.util.List.<com.zik00.shop.dto.product.ProductOptionResponse>of() : detail.options();
+        if (selected.size() != options.size() || options.stream().anyMatch(o -> !o.values().contains(selected.get(o.optionType()))))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "商品オプションを確認してください。");
+        long price = detail.price();
+        if (detail.variants() != null && !detail.variants().isEmpty()) {
+            var variant = detail.variants().stream().filter(v -> v.available() && v.attributes().equals(selected)).findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "選択した商品は購入できません。"));
+            if (variant.price() != null) price = variant.price();
+        }
+        return new CartCreateRequest(detail.id(), detail.name(), detail.brand(), detail.image(), price,
+                detail.currency(), detail.sourceUrl(), selected, request.quantity());
+    }
 
     public CartService(AuthenticatedUserService authenticatedUserService,
                        CartRepository repository, ObjectMapper objectMapper) {
@@ -49,6 +79,10 @@ public class CartService {
 
     @Transactional
     public CartItemResponse add(CartCreateRequest request) {
+        return addCanonical(canonical(request));
+    }
+
+    private CartItemResponse addCanonical(CartCreateRequest request) {
         long userId = currentUserId();
         String optionData = writeOptions(request.selectedOptions());
         String optionKey = hash(optionData);

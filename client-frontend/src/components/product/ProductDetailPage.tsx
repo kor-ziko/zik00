@@ -273,7 +273,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
   const localDistributionFee = localDistributionFeeUnit;
 
   useEffect(() => {
-    if (!product) return undefined;
+    if (!product || product.currency !== 'KRW') { setPriceEstimate(null); return undefined; }
     const controller = new AbortController();
     getLandedPriceEstimate({
       productName: product.name,
@@ -371,6 +371,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
   };
 
   const handlePurchaseAction = async (kind: 'cart' | 'buy') => {
+    if (product?.currency !== 'KRW') { setNotice('한국 상품만 구매 신청할 수 있습니다. / 韓国の商品だけ購入を申請できます。'); return; }
     if (!allOptionsSelected) {
       setNotice('모든 상품 옵션을 선택해 주세요.');
       return;
@@ -554,8 +555,8 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
             </div>
             {notice && <p className="purchase-notice" role="status">{notice}</p>}
             <div className="purchase-actions">
-              <button type="button" disabled={variantUnavailable || addingCart} onClick={() => handlePurchaseAction('cart')}><ShoppingBag size={20} />{addingCart ? '담는 중' : '장바구니'}</button>
-              <button type="button" disabled={variantUnavailable || addingCart} onClick={() => handlePurchaseAction('buy')}>{addingCart ? '처리 중' : '바로 구매'}</button>
+              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('cart')}><ShoppingBag size={20} />{addingCart ? '담는 중' : '장바구니'}</button>
+              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('buy')}>{addingCart ? '처리 중' : '바로 구매'}</button>
             </div>
           </section>
         </div>

@@ -97,18 +97,19 @@ public class SecurityConfig {
                                 "/api/japan-postal-codes",
                                 "/api/client-context",
                                 "/api/product-images/proxy",
-                                "/api/products/**",
-                                "/api/product-links/**",
-                                "/api/service-intro",
+                                "/api/products/**",                                "/api/service-intro",
                                 "/api/homepage-content",
                                 "/api/homepage-images/**",
                                 "/api/reviews",
                                 "/api/notices/**",
                                 "/api/registration-terms",
                                 "/api/payment/eximbay/status", "/api/payment/eximbay/return",
-                                "/api/auth/csrf", "/api/auth/refresh", "/api/auth/oauth/complete",
+                                "/api/auth/csrf", "/api/auth/refresh", "/api/auth/oauth/complete", "/api/auth/providers",
                                 "/logout", "/error"
                         ).permitAll()
+                        .requestMatchers("/api/discovery/history/**", "/api/discovery/manual", "/api/discovery/manual-images/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/discovery/products/**", "/api/discovery/featured", "/api/discovery/search", "/api/discovery/capabilities").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/discovery/resolve", "/api/discovery/image-search", "/api/discovery/compare", "/api/discovery/products/*/refresh", "/api/discovery/products/*/quote").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/admin/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/admin/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/detail").permitAll()
@@ -137,12 +138,9 @@ public class SecurityConfig {
                         .authorizationEndpoint(endpoint -> endpoint
                                 .authorizationRequestResolver(authorizationRequestResolver))
                         .userInfoEndpoint(userInfo -> userInfo.userService(oauthUserService))
+                        .tokenEndpoint(token -> token.accessTokenResponseClient(authorizationCodeTokenResponseClient()))
                         .successHandler(oauthLoginSuccessHandler)
-                        .failureHandler((request, response, exception) -> {
-                            log.error("OAuth login failed: {}", exception.getMessage(), exception);
-                            response.sendRedirect(webClientOrigins.clientBaseUrl()
-                                    + "/login?error&reason=oauth-failed");
-                        })
+                        .failureHandler(new OAuthLoginFailureHandler(webClientOrigins))
                 )
                 .logout(logout -> logout.disable())
                 .addFilterAfter(
@@ -181,14 +179,24 @@ public class SecurityConfig {
     }
 
     @Bean
-    public JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory() {
+    public org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient authorizationCodeTokenResponseClient() {
+        var client = new org.springframework.security.oauth2.client.endpoint.RestClientAuthorizationCodeTokenResponseClient();
+        client.addParametersConverter(grant -> {
+            var parameters = new org.springframework.util.LinkedMultiValueMap<String,String>();
+            if ("naver".equals(grant.getClientRegistration().getRegistrationId()))
+                parameters.set("state", grant.getAuthorizationExchange().getAuthorizationRequest().getState());
+            return parameters;
+        });
+        return client;
+    }
+
+    @Bean
+    public JwtDecoderFactory<ClientRegistration> idTokenDecoderFactory(com.zik00.shop.service.integrations.ConnectedServiceSettings settings) {
+        var cache=new java.util.concurrent.ConcurrentHashMap<String,org.springframework.security.oauth2.jwt.JwtDecoder>();
+        return registration->{if(cache.size()>32)cache.clear();return cache.computeIfAbsent(settings.revision()+"|"+registration.getRegistrationId(),key->{
         OidcIdTokenDecoderFactory factory = new OidcIdTokenDecoderFactory();
-        factory.setJwsAlgorithmResolver(clientRegistration ->
-                "line".equals(clientRegistration.getRegistrationId())
-                        ? MacAlgorithm.HS256
-                        : SignatureAlgorithm.RS256
-        );
-        return factory;
+        factory.setJwsAlgorithmResolver(clientRegistration -> "line".equals(clientRegistration.getRegistrationId())?MacAlgorithm.HS256:SignatureAlgorithm.RS256);
+        return factory.createDecoder(registration);});};
     }
 
     private CorsConfigurationSource corsConfigurationSource() {

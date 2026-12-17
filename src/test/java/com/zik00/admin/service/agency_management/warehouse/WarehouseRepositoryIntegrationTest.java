@@ -40,23 +40,20 @@ class WarehouseRepositoryIntegrationTest{
  @Test void standaloneOrderCanBeFoundByItsAssignedOrderNumber(){var order=new WarehouseOrder(900000000071L,null,"DELIVERY","자동 부여 번호 테스트");order.references("SHIP-2026","");orders.saveAndFlush(order);assertThat(warehouseService.orders("WH-"+order.getId(),"ALL")).extracting(v->v.order().getId()).containsExactly(order.getId());}
  @Test void bothOrderNumbersAndTrackingNumbersAreSearchableForBothServiceTypes(){
   var delivery=new WarehouseOrder(900000000051L,null,"DELIVERY","유형별 번호 검색 테스트");delivery.references("TRACK-55 20","ORDER-66 30");orders.saveAndFlush(delivery);
-  var purchase=new WarehouseOrder(900000000052L,null,"PURCHASE","유형별 번호 검색 테스트");purchase.references("TRACK-55 20","ORDER-66 30");orders.saveAndFlush(purchase);
-  assertThat(warehouseService.orders("track5520","ALL")).extracting(v->v.order().getId()).contains(delivery.getId(),purchase.getId());
-  assertThat(warehouseService.orders("order6630","ALL")).extracting(v->v.order().getId()).contains(delivery.getId(),purchase.getId());
-  assertThat(warehouseService.orders("track5520","PURCHASE")).extracting(v->v.order().getId()).containsExactly(purchase.getId());
+  var purchase=new WarehouseOrder(900000000052L,null,"PURCHASE","유형별 번호 검색 테스트");purchase.references("TRACK-55 21","ORDER-66 31");orders.saveAndFlush(purchase);
+  assertThat(warehouseService.orders("track552","ALL")).extracting(v->v.order().getId()).contains(delivery.getId(),purchase.getId());
+  assertThat(warehouseService.orders("order663","ALL")).extracting(v->v.order().getId()).contains(delivery.getId(),purchase.getId());
+  assertThat(warehouseService.orders("track5521","PURCHASE")).extracting(v->v.order().getId()).containsExactly(purchase.getId());
   assertThat(warehouseService.orders("order6630","DELIVERY")).extracting(v->v.order().getId()).containsExactly(delivery.getId());
  }
- @Test void searchingAndMatchingBothServiceTypesPreservesTheUnknownParcelsArrivalAndStorageDays(){
+ @Test void matchingBothServiceTypesUsesActualCompletionAndPreservesNoDataRegistration(){
   for(String type:java.util.List.of("DELIVERY","PURCHASE")){
-   String number="FLOW-"+type+"-79 30";
+   String number="FLOW-"+type+"-79 30";Instant arrived=Instant.now().minusSeconds(4*86400);
+   var received=warehouseService.receive(new com.zik00.admin.dto.agency_management.warehouse.WarehouseDtos.Arrival("미확인 상품",type.equals("DELIVERY")?number:"",type.equals("PURCHASE")?number:"","확인 대기",1,arrived,null));
+   assertThat(received.state()).isEqualTo("NO_DATA");assertThat(received.storageDays()).isZero();Instant registered=received.receipt().getNoDataRegisteredAt();
    var order=new WarehouseOrder(900000000053L,null,type,"매칭 흐름 테스트");order.references(type.equals("DELIVERY")?number:"",type.equals("PURCHASE")?number:"");orders.saveAndFlush(order);
-   Instant arrival=Instant.now().minusSeconds(4*86400);
-   var received=warehouseService.receive(new com.zik00.admin.dto.agency_management.warehouse.WarehouseDtos.Arrival("미확인 상품",type.equals("DELIVERY")?number:"",type.equals("PURCHASE")?number:"","확인 대기",1,arrival,null));
-   assertThat(received.state()).isEqualTo("NO_DATA");assertThat(received.storageDays()).isEqualTo(4);
-   var candidate=warehouseService.orders(WarehouseOrder.key(number),type).getFirst().order();
-   var matched=warehouseService.match(received.receipt().getId(),new com.zik00.admin.dto.agency_management.warehouse.WarehouseDtos.Match(candidate.getId(),received.receipt().getVersion()));
-   assertThat(matched.state()).isEqualTo("MATCHED");assertThat(matched.order().getId()).isEqualTo(order.getId());
-   assertThat(matched.receipt().getReceivedAt()).isEqualTo(arrival);assertThat(matched.storageDays()).isEqualTo(4);
+   var matched=warehouseService.match(received.receipt().getId(),new com.zik00.admin.dto.agency_management.warehouse.WarehouseDtos.Match(order.getId(),received.receipt().getVersion()));
+   assertThat(matched.state()).isEqualTo("MATCHED");assertThat(matched.receipt().getReceivedAt()).isEqualTo(arrived);assertThat(matched.receipt().getNoDataRegisteredAt()).isEqualTo(registered);assertThat(matched.storageDays()).isZero();assertThat(matched.receipt().getReceivingCompletedAt()).isAfterOrEqualTo(registered);
   }
  }
  @Test void integratedPaidOrderSearchUsesNormalizedReferencesAndExcludesUnlinkedParcels(){
@@ -67,7 +64,7 @@ class WarehouseRepositoryIntegrationTest{
  }
  @Test void adminLookupScopesMemberBeforeLimitingAndCanScopeOnePaidProduct(){
   long member=900000000011L;var target=new WarehouseOrder(member,900000000021L,"PURCHASE","회원 범위 회귀테스트");target.references("", "SCOPE-001");orders.saveAndFlush(target);
-  var other=new WarehouseOrder(900000000012L,900000000022L,"PURCHASE","회원 범위 회귀테스트");other.references("", "SCOPE-001");orders.saveAndFlush(other);
+  var other=new WarehouseOrder(900000000012L,900000000022L,"PURCHASE","회원 범위 회귀테스트");other.references("", "SCOPE-002");orders.saveAndFlush(other);
   assertThat(adminOrders.search("SCOPE001","SCOPE001","PURCHASE",member,null,PageRequest.of(0,1))).extracting(v->v.order().getId()).containsExactly(target.getId());
   assertThat(adminOrders.search("","","ALL",member,900000000021L,PageRequest.of(0,100))).extracting(v->v.order().getId()).containsExactly(target.getId());
   assertThat(adminOrders.search("","","ALL",member,900000000022L,PageRequest.of(0,100))).isEmpty();

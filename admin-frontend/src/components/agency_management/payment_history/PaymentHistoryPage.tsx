@@ -17,7 +17,7 @@ export function PaymentHistoryPage() {
   useAdminPageRefresh(load);
   const filtered = useMemo(() => items.filter((item) => `${item.orderNumber} ${item.memberName} ${item.memberId}`.toLowerCase().includes(query.trim().toLowerCase())), [items, query]);
   return <section className="admin-page">
-    <AgencyPageHeader title="결제내역" description="주문번호별 최종 결제금액을 확인합니다." />
+    <AgencyPageHeader title="최초 주문 결제 내역" description="주문번호별 최종 결제금액을 확인합니다." />
     <div className="member-toolbar"><label className="admin-search-box"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="주문번호 또는 회원 검색"/></label><span>{filtered.length.toLocaleString()}건</span></div>
     {message && <p className="member-message error">{message}</p>}
     <div className="member-table-panel"><table className="member-data-table"><thead><tr><th>결제일</th><th>주문번호</th><th>회원</th><th>상품 수</th><th>결제 상태</th><th>결제금액</th></tr></thead><tbody>

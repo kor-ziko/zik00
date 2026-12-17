@@ -30,7 +30,7 @@ public class OrderProductService {
     private static final Logger log = LoggerFactory.getLogger(OrderProductService.class);
     public static final Set<String> ORDER_STATUSES = Set.of(
             "결제완료", "테스트 결제완료", "상품 주문중", "낙찰완료", "국내 배송중", "국내 입고완료",
-            "추가결제대기", "국제 배송중", "배송완료", "취소"
+            "추가결제대기", "국제 배송중", "배송완료", "취소", "구매완료", "구매보류", "검수완료", "검수보류", "포장중"
     );
 
     private final com.zik00.admin.service.agency_management.warehouse.WarehouseService warehouseService;
@@ -84,6 +84,7 @@ public class OrderProductService {
     @Transactional
     public OrderProductResponse updateStatus(long purchaseId, String orderStatus) {
         String normalized = orderStatus == null ? "" : orderStatus.trim();
+        if (!Set.of("상품 주문중", "구매보류", "취소").contains(normalized)) throw new IllegalArgumentException("구매·입고·검수·포장·배송은 해당 작업 화면에서 처리해 주세요.");
         if (!ORDER_STATUSES.contains(normalized)) {
             throw new IllegalArgumentException("지원하지 않는 주문 상태입니다.");
         }

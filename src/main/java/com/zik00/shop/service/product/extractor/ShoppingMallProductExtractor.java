@@ -34,7 +34,7 @@ final class ShoppingMallProductExtractor {
         List<ExtractedProductOption> options = options(document);
 
         return new ExtractedProductMetadata(
-                name, brand, description, price, originalPrice, "KRW", null, null,
+                name, brand, description, price, originalPrice, host.endsWith("qoo10.jp")||host.endsWith("rakuten.co.jp")||host.endsWith("amazon.co.jp")?"JPY":"KRW", null, null,
                 images.isEmpty() ? "" : images.getFirst(), images, options, List.of()
         );
     }
@@ -44,6 +44,19 @@ final class ShoppingMallProductExtractor {
     }
 
     private MallSelectors selectors(String host) {
+        if (host.equals("qoo10.jp")||host.endsWith(".qoo10.jp")) return new MallSelectors(
+                "#goods_name, #goods_name_header, .goods_name, h1, meta[property=og:title]",
+                ".brand_name, .brand-name, [itemprop=brand]",
+                "#goods_price, #price_real, .price_real, [itemprop=price], meta[property=product:price:amount]",
+                ".price_original, .price_org, del", "meta[property=og:image], #goods_img, .goods_img img");
+        if (host.equals("rakuten.co.jp")||host.endsWith(".rakuten.co.jp")) return new MallSelectors(
+                "#item_name, .item_name, .normal_reserve_item_name, h1, meta[property=og:title]",
+                "[itemprop=brand], .brand-name", "[itemprop=price], meta[property=product:price:amount], .price2, .price",
+                ".original-price, del", "meta[property=og:image], .rakutenLimitedId_ImageMain1-3 img");
+        if (host.equals("amazon.co.jp")||host.endsWith(".amazon.co.jp")) return new MallSelectors(
+                "#productTitle, h1, meta[property=og:title]", "#bylineInfo, [itemprop=brand]",
+                "#corePrice_feature_div .a-offscreen, #priceblock_ourprice, #priceblock_dealprice, [itemprop=price]",
+                ".a-text-price .a-offscreen, del", "#landingImage, #imgBlkFront, meta[property=og:image]");
         if (host.endsWith("gmarket.co.kr")) {
             return new MallSelectors(
                     "#itemNm, meta[property=og:title], h1.itemtit",

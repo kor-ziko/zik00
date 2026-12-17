@@ -20,6 +20,8 @@ export type MypageProfile = {
 };
 
 export type Purchase = {
+  purchaseId: number;
+  paymentCurrency?: string;
   orderNumber: string;
   productName: string;
   quantity: number;

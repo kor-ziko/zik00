@@ -87,7 +87,7 @@ export function AdminManagementPage() {
   const isCurrentAdmin = selectedId !== null && selectedId === currentAdminId;
 
   return <section className="admin-page">
-    <SettingsPageHeader title="관리자관리" description="관리자 계정을 추가하고 사용 여부와 비밀번호를 관리합니다." />
+    <SettingsPageHeader title="관리자 계정 관리" description="관리자 계정을 추가하고 사용 여부와 비밀번호를 관리합니다." />
     <div className="settings-content-layout">
       <aside className="settings-list">
         <div className="settings-list-head"><strong>관리자 목록</strong><button onClick={() => { setSelectedId(null); setForm(blank()); setMessage(''); }} title="관리자 추가"><Plus size={17} /></button></div>

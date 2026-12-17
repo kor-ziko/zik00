@@ -30,6 +30,10 @@ public class OfficialJapanCustomsClient {
     private static final Pattern NUMBER = Pattern.compile("\\d+(?:\\.\\d+)?");
     private static final DateTimeFormatter BASIC_DATE = DateTimeFormatter.BASIC_ISO_DATE;
 
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.integrations.ConnectedServiceSettings connected;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.security.SafeWebReader safeReader;
+    private String source(String key,String fallback){return connected==null?fallback:connected.value(key,fallback);}
+    public String sourceRevision(){return source("customsExchangeUrl",exchangeIndexUrl)+"|"+source("customsTariffUrl",simplifiedTariffUrl)+"|"+source("customsTaxUrl",consumptionTaxUrl);}
     private final RestClient restClient;
     private final String exchangeIndexUrl;
     private final String simplifiedTariffUrl;
@@ -74,6 +78,7 @@ public class OfficialJapanCustomsClient {
     }
 
     private RatePeriod fetchExchangeRate() {
+        String exchangeIndexUrl=source("customsExchangeUrl",this.exchangeIndexUrl);
         String indexHtml = requireText(exchangeIndexUrl);
         Document document = Jsoup.parse(indexHtml, exchangeIndexUrl);
         LocalDate today = LocalDate.now();
@@ -95,13 +100,14 @@ public class OfficialJapanCustomsClient {
         }
         if (selected == null) throw new IllegalStateException("현재 적용 가능한 일본 세관 환율표를 찾지 못했습니다.");
 
-        byte[] pdf = restClient.get().uri(URI.create(selected.url())).retrieve().body(byte[].class);
+        byte[] pdf = safeReader==null?restClient.get().uri(URI.create(selected.url())).retrieve().body(byte[].class):safeReader.read(selected.url(),8000000,"application/pdf");
         if (pdf == null || pdf.length == 0) throw new IllegalStateException("일본 세관 환율표가 비어 있습니다.");
         BigDecimal rate = parseKoreanWonRate(pdf);
         return new RatePeriod(rate, selected.from(), selected.to());
     }
 
     private Map<String, BigDecimal> fetchSimplifiedTariffs() {
+        String simplifiedTariffUrl=source("customsTariffUrl",this.simplifiedTariffUrl);
         Document document = Jsoup.parse(requireText(simplifiedTariffUrl), simplifiedTariffUrl);
         Map<String, BigDecimal> rates = new HashMap<>(defaultTariffs());
         for (Element row : document.select("tr")) {
@@ -122,6 +128,7 @@ public class OfficialJapanCustomsClient {
     }
 
     private BigDecimal fetchStandardConsumptionTaxRate() {
+        String consumptionTaxUrl=source("customsTaxUrl",this.consumptionTaxUrl);
         String text = Jsoup.parse(requireText(consumptionTaxUrl), consumptionTaxUrl).text();
         Matcher totalRate = Pattern.compile("(?:Total|total)[^%]{0,40}(10(?:\\.0)?)%")
                 .matcher(text);
@@ -166,7 +173,7 @@ public class OfficialJapanCustomsClient {
     }
 
     private String requireText(String url) {
-        String body = restClient.get().uri(URI.create(url)).retrieve().body(String.class);
+        String body = safeReader==null?restClient.get().uri(URI.create(url)).retrieve().body(String.class):new String(safeReader.read(url,2000000,"text/html"),java.nio.charset.StandardCharsets.UTF_8);
         if (body == null || body.isBlank()) throw new IllegalStateException("일본 세관 자료가 비어 있습니다.");
         return body;
     }

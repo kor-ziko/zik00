@@ -253,7 +253,7 @@ public class MypageService {
                     purchase,
                     fulfillment == null ? null : fulfillment.getImageUrl(),
                     fulfillment == null ? null : fulfillment.getTrackingNumber()
-            );
+            ).withPaymentCurrency(fulfillment == null ? null : fulfillment.getPaymentCurrency());
         }).toList();
     }
 

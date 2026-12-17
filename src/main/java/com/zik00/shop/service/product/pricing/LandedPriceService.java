@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class LandedPriceService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.mypage.MemberBenefitsService membership;
     private com.zik00.shop.service.marketplace.MarketplacePurchaseOptionsService marketplaceOptions;
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -42,8 +43,9 @@ public class LandedPriceService {
         long convertedProductPrice = operatingJpy(sourceProductPrice, currency);
         long convertedLocalFee = operatingJpy(request.localDistributionFee(), currency);
         BigDecimal activeAgencyFeeRate = marketplaceOptions == null ? agencyFeeRate
-                : marketplaceOptions.pricing(agencyFeeRate, 0, 0).agencyFeeRate();
+                : marketplaceOptions.pricing(agencyFeeRate, 0).agencyFeeRate();
         long agencyFee = ceil(BigDecimal.valueOf(convertedProductPrice).multiply(activeAgencyFeeRate));
+        if(membership!=null)agencyFee=membership.discountedAgencyFee(agencyFee);
         InternationalShippingEstimator.Estimate shipping = shippingEstimator.estimate(
                 request.productName(), request.category(), request.quantity(), request.productWeightGrams()
         );

@@ -66,7 +66,7 @@ function readCookie(name: string): string | null {
   return decodeURIComponent(cookie.slice(prefix.length));
 }
 
-function hasBrowserSession(): boolean {
+export function hasBrowserSession(): boolean {
   try {
     return window.sessionStorage.getItem(BROWSER_SESSION_KEY) === 'active';
   } catch {

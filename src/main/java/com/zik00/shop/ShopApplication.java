@@ -13,6 +13,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 public class ShopApplication {
 
     public static void main(String[] args) {
+        // A running devtools process can remain alive after a failed classpath reload,
+        // leaving the reverse proxy with no HTTP listener. Backend restarts are manual.
+        System.setProperty("spring.devtools.restart.enabled", "false");
         SpringApplication.run(ShopApplication.class, args);
     }
 

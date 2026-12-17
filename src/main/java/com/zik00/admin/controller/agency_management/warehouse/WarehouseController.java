@@ -14,6 +14,7 @@ public class WarehouseController{
  @GetMapping("/orders/{id}/tracking-editable") public boolean trackingEditable(@PathVariable long id){return service.trackingEditable(service.findOrder(id));}
  @GetMapping("/orders") public List<com.zik00.shop.dto.mypage.WarehouseOrderView> orders(@RequestParam(defaultValue="") String q,@RequestParam(defaultValue="ALL") String type,@RequestParam(required=false) Long memberId,@RequestParam(required=false) Long purchaseId){return service.orders(q,type,memberId,purchaseId);}
  @GetMapping("/orders/{id}") public WarehouseOrder order(@PathVariable long id){return service.findOrder(id);}
+ @PatchMapping("/receipts/{id}/dates") public ReceiptView dates(@PathVariable long id,@Valid @RequestBody ReceiptDates request){return service.dates(id,request);}
  @PostMapping("/orders/purchases/{id}") public WarehouseOrder registerPurchase(@PathVariable long id){return service.registerPurchase(id);}
  @PatchMapping("/receipts/{id}") public ReceiptView update(@PathVariable long id,@Valid @RequestBody ReceiptDetails request){return service.update(id,request);}
  @PostMapping("/orders/import") public Map<String,Integer> importPurchases(){return Map.of("added",service.importPurchases());}

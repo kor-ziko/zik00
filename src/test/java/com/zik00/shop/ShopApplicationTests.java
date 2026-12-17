@@ -17,6 +17,19 @@ class ShopApplicationTests {
     void contextLoads() {
     }
 
+    @Test void removedShoppingApiConnectorsHaveNoBeansOrRoutes() {
+        assertThat(context.getBeanDefinitionNames()).noneMatch(name -> name.toLowerCase(java.util.Locale.ROOT).contains("shoppingapi"));
+        assertThat(mappings.getHandlerMethods().keySet().stream().flatMap(mapping -> mapping.getPatternValues().stream()).toList())
+            .noneMatch(path -> path.contains("api-integrations") || path.contains("shopping-api"));
+    }
+    @Test void fulfillmentCannotBeBypassedWithLegacyStatusOrPaymentFlags() {
+        assertThat(mappings.getHandlerMethods().keySet().stream().flatMap(mapping -> mapping.getPatternValues().stream()).toList())
+            .noneMatch(path -> path.equals("/api/admin/agency-management/order-products/{purchaseId}/status")
+                || path.equals("/api/admin/agency-management/order-products/{purchaseId}/actual-weight")
+                || path.equals("/api/admin/agency-management/order-products/{purchaseId}/extra-payment-paid")
+                || path.equals("/api/admin/agency-management/order-products/{purchaseId}/tracking-number"));
+    }
+
     @Test
     void removedPurchaseAutomationHasNoBeansOrHttpRoutes() {
         assertThat(context.getBeanDefinitionNames()).noneMatch(name -> {

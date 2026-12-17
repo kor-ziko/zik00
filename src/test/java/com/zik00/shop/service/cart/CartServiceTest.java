@@ -18,6 +18,32 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class CartServiceTest {
+    @Test void japaneseReferenceProductsCannotBePurchasedEvenWhenClientClaimsKrw(){
+        var auth=mock(AuthenticatedUserService.class);var repository=mock(CartRepository.class);
+        var discovery=mock(com.zik00.shop.service.discovery.DiscoveryService.class);
+        var catalog=mock(com.zik00.shop.service.product.ProductDetailService.class);
+        var detail=new com.zik00.shop.dto.product.ProductDetailResponse("URL-jp","https://www.qoo10.jp/g/123","比較用商品","bag",5000L,null,"https://example.test/bag.jpg",java.util.List.of("https://example.test/bag.jpg"),"Brand","","JPY",0,true,null,null,0,java.util.List.of(),java.util.List.of(),java.util.List.of());
+        when(discovery.detail("URL-jp")).thenReturn(detail);
+        var service=new CartService(auth,repository,new ObjectMapper());service.configureCatalog(discovery,catalog);
+        var error=org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.add(new CartCreateRequest("URL-jp","한국 상품이라고 위조",null,null,1,"KRW",null,Map.of(),1)));
+        assertThat(error.getStatusCode().value()).isEqualTo(400);
+        org.mockito.Mockito.verify(repository,org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+    }
+    @Test void ignoresClientPriceAndRejectsInvalidOptions() {
+        var user=mock(User.class);when(user.getMemberId()).thenReturn(11L);
+        var auth=mock(AuthenticatedUserService.class);when(auth.getCurrentUser()).thenReturn(user);
+        var repository=mock(CartRepository.class);
+        when(repository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation->{CartItem item=invocation.getArgument(0);org.springframework.test.util.ReflectionTestUtils.setField(item,"id",33L);return item;});
+        var catalog=mock(com.zik00.shop.service.product.ProductDetailService.class);
+        var discovery=mock(com.zik00.shop.service.discovery.DiscoveryService.class);
+        var detail=new com.zik00.shop.dto.product.ProductDetailResponse("URL-test","https://www.musinsa.com/products/1","Bag","bag",50000L,null,"bag.jpg",java.util.List.of("bag.jpg"),"Brand","","KRW",3000,true,null,null,0,
+            java.util.List.of(new com.zik00.shop.dto.product.ProductOptionResponse("color",java.util.List.of("white"))),java.util.List.of(),java.util.List.of());
+        when(discovery.detail("URL-test")).thenReturn(detail);
+        var service=new CartService(auth,repository,new ObjectMapper());service.configureCatalog(discovery,catalog);
+        var result=service.add(new CartCreateRequest("URL-test","tampered",null,null,1,"JPY",null,Map.of("color","white"),1));
+        assertThat(result.unitPrice()).isEqualTo(50000L);assertThat(result.currency()).isEqualTo("KRW");assertThat(result.productName()).isEqualTo("Bag");
+        org.junit.jupiter.api.Assertions.assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.add(new CartCreateRequest("URL-test","Bag",null,null,1,"KRW",null,Map.of("color","invalid"),1)));
+    }
     @Test
     void addsQuantityWhenSameProductAndOptionsAlreadyExist() {
         User user = mock(User.class);

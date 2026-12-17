@@ -50,14 +50,6 @@ const base = '/api/admin/agency-management';
 export const agencyManagementApi = {
   dashboard: () => request<AgencyDashboard>(`${base}/dashboard`),
   orderProducts: (q = '', type = 'ALL') => request<OrderProduct[]>(`${base}/order-products?${new URLSearchParams({q,type})}`),
-  updateOrderStatus: (purchaseId: number, orderStatus: string) =>
-    request<OrderProduct>(`${base}/order-products/${purchaseId}/status`, json('PATCH', { orderStatus })),
-  updateTrackingNumber: (purchaseId: number, trackingNumber: string) =>
-    request<OrderProduct>(`${base}/order-products/${purchaseId}/tracking-number`, json('PATCH', { trackingNumber })),
-  updateActualWeight: (purchaseId: number, actualPackedWeightGrams: number) =>
-    request<OrderProduct>(`${base}/order-products/${purchaseId}/actual-weight`, json('PATCH', { actualPackedWeightGrams })),
-  markExtraPaymentPaid: (purchaseId: number) =>
-    request<OrderProduct>(`${base}/order-products/${purchaseId}/extra-payment-paid`, json('PATCH', {})),
   paymentHistory: () => request<PaymentHistory[]>(`${base}/payment-history`),
 };
 
@@ -65,7 +57,7 @@ function json(method: string, body: unknown): RequestInit {
   return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.method && !['GET', 'HEAD'].includes(init.method.toUpperCase())) {
     const csrf = await fetch(`${API_BASE_URL}/api/admin/auth/csrf`, { credentials: 'include' });
@@ -76,15 +68,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers, credentials: 'include' });
   if (response.status === 401) window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
   if (!response.ok) {
-    const payload = await response.json().catch(() => null) as { message?: string; detail?: string } | null;
-    throw new Error(payload?.message || payload?.detail || '요청을 처리하지 못했습니다.');
+    const payload = await response.json().catch(() => null) as { messages?: unknown; message?: string; detail?: string } | null;
+    const message=Array.isArray(payload?.messages)?payload.messages.find((value):value is string=>typeof value==='string'&&value.trim().length>0):undefined;
+    throw new Error(message || payload?.message || payload?.detail || '요청을 처리하지 못했습니다.');
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
 export type WarehouseOrder={orderNumber?:string|null;memberName?:string|null;id:number;version:number;purchaseId:number|null;memberId:number;serviceType:'DELIVERY'|'PURCHASE';productName:string;localTrackingNumber:string;externalOrderNumber:string;carrier?:string|null;requestedAt:string};
-export type WarehouseReceipt={id:number;version:number;warehouseOrderId:number|null;productName:string;trackingNumber:string;externalOrderNumber:string;memo:string;quantity:number;receivedAt:string;dispatchedAt:string|null};
+export type WarehouseReceipt={id:number;version:number;warehouseOrderId:number|null;productName:string;trackingNumber:string;externalOrderNumber:string;memo:string;quantity:number;receivedAt:string;receivingCompletedAt?:string|null;noDataRegisteredAt?:string|null;storageBaseAt?:string;storageBaseType?:string;dispatchedAt:string|null};
 export type WarehouseReceiptView={receipt:WarehouseReceipt;order:WarehouseOrder|null;storageDays:number;state:'NO_DATA'|'MATCHED'|'DISPATCHED'};
 export const warehouseApi={
  carriers:()=>request<Array<{code:string;name:string}>>(base+'/warehouse/carriers'),
@@ -96,6 +89,7 @@ export const warehouseApi={
  updateReceipt:(r:WarehouseReceipt,body:Pick<WarehouseReceipt,'productName'|'trackingNumber'|'externalOrderNumber'|'memo'|'quantity'>)=>request<WarehouseReceiptView>(base+'/warehouse/receipts/'+r.id,json('PATCH',{...body,version:r.version})),
  receipts:(q='',state='ALL')=>request<WarehouseReceiptView[]>(base+'/warehouse/receipts?'+new URLSearchParams({q,state})),
  importOrders:()=>request<{added:number}>(base+'/warehouse/orders/import',json('POST',{})),
+ dates:(r:WarehouseReceipt,receivingCompletedAt:string|null,noDataRegisteredAt:string|null)=>request<WarehouseReceiptView>(base+'/warehouse/receipts/'+r.id+'/dates',json('PATCH',{version:r.version,receivingCompletedAt,noDataRegisteredAt})),
  references:(o:WarehouseOrder,localTrackingNumber:string,externalOrderNumber:string,carrier?:string)=>request<WarehouseOrder>(base+'/warehouse/orders/'+o.id+'/references',json('PATCH',{localTrackingNumber,externalOrderNumber,carrier,version:o.version})),
  receive:(body:Omit<WarehouseReceipt,'id'|'version'|'dispatchedAt'>)=>request<WarehouseReceiptView>(base+'/warehouse/receipts',json('POST',body)),
  action:(r:WarehouseReceipt,action:'match'|'unmatch'|'dispatch',warehouseOrderId?:number)=>request<WarehouseReceiptView>(base+'/warehouse/receipts/'+r.id+'/'+action,json('PATCH',{version:r.version,warehouseOrderId})),

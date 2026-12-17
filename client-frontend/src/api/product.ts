@@ -54,11 +54,6 @@ export type DeliveryEstimate = {
 let operatingRateCache: OperatingExchangeRate | null = null;
 let operatingRateRequest: Promise<OperatingExchangeRate> | null = null;
 
-export class ProductUrlResolutionError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-  }
-}
 
 export function getOperatingExchangeRate() {
   if (operatingRateCache) return Promise.resolve(operatingRateCache);
@@ -115,28 +110,6 @@ export async function getDeliveryEstimate(input: {
   return response.json() as Promise<DeliveryEstimate>;
 }
 
-export async function resolveProductUrl(url: string) {
-  const params = new URLSearchParams({ url });
-  const response = await fetch(`/api/product-links/resolve?${params.toString()}`, {
-    headers: { Accept: 'application/json' },
-  });
-  if (!response.ok) {
-    const contentType = response.headers.get('content-type') || '';
-    const error = contentType.includes('json')
-      ? await response.json().catch(() => ({})) as { detail?: string; message?: string; messages?: string[] }
-      : {};
-    throw new ProductUrlResolutionError(
-      error.messages?.find(Boolean)
-      || error.detail
-      || error.message
-      || (response.status === 400
-        ? '올바른 상품 URL을 입력해 주세요.'
-        : '이 URL에서는 상품 정보를 가져오지 못했습니다.'),
-      response.status,
-    );
-  }
-  return response.json() as Promise<{ productId: string }>;
-}
 
 export async function getLandedPriceEstimate(input: {
   productName: string;

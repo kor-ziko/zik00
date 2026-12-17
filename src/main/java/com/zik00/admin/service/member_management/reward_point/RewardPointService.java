@@ -44,7 +44,7 @@ public class RewardPointService {
     @Transactional
     public RewardPointHistoryResponse adjust(RewardPointAdjustmentRequest request) {
         if (request.amount() == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "변경할 포인트를 입력해주세요.");
-        User user = memberRepository.findById(request.memberId())
+        User user = memberRepository.locked(request.memberId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "회원을 찾을 수 없습니다."));
         try {
             user.adjustRewardPoint(request.amount());

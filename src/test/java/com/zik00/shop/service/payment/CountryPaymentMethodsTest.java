@@ -41,6 +41,33 @@ class CountryPaymentMethodsTest {
         assertThat(EximbayGateway.paymentLanguage(null)).isEqualTo("JP");
     }
 
+    @Test
+    void merchantDefaultsCannotLeakKoreanWalletsIntoJapaneseCheckout() {
+        when(settings.findByTypeOrderByDisplayOrderAscIdAsc("COUNTRY_PAYMENT_METHOD")).thenReturn(List.of());
+        var kakao = new PaymentMethodResponse("P302", "Kakao", "");
+        var paypay = new PaymentMethodResponse("P354", "PayPay", "");
+        when(gateway.paymentMethods()).thenReturn(List.of(card, kakao, paypay));
+        assertThat(service.forCountry("jp")).containsExactly(card, paypay);
+        assertThat(service.forCountry("KR")).containsExactly(card, kakao);
+    }
+
+    @Test
+    void explicitEmptyCountrySelectionDisablesPaymentsWithoutFallingBack() {
+        when(settings.findByTypeOrderByDisplayOrderAscIdAsc("COUNTRY_PAYMENT_METHOD")).thenReturn(List.of(setting("JP", true, "")));
+        when(gateway.supportedPaymentMethods()).thenReturn(List.of(card, paypal));
+        assertThat(service.forCountry("JP")).isEmpty();
+        verify(gateway, never()).paymentMethods();
+    }
+
+    @Test
+    void oldCrossCountrySelectionsAreFilteredAtCheckout() {
+        when(settings.findByTypeOrderByDisplayOrderAscIdAsc("COUNTRY_PAYMENT_METHOD")).thenReturn(List.of(setting("JP", true, "P000,P302,P354")));
+        var kakao = new PaymentMethodResponse("P302", "Kakao", "");
+        var paypay = new PaymentMethodResponse("P354", "PayPay", "");
+        when(gateway.supportedPaymentMethods()).thenReturn(List.of(card, kakao, paypay));
+        assertThat(service.forCountry("JP")).containsExactly(card, paypay);
+    }
+
     private SettingEntry setting(String country, boolean active, String methods) {
         return new SettingEntry("COUNTRY_PAYMENT_METHOD", country, country, null,
                 "{\"paymentMethods\":\"" + methods + "\"}", 0, active);

@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Optional;
 
 public interface WarehouseOrderRepository extends JpaRepository<WarehouseOrder, Long> {
+    @Query("select distinct o from WarehouseOrder o where :token member of o.referenceKeys or (:kind='T' and o.trackingKey=:key) or (:kind='O' and o.externalOrderKey=:key)")
+    List<WarehouseOrder> matchingReference(String token,String kind,String key);
     @Query("""
         select new com.zik00.shop.dto.mypage.WarehouseOrderView(o,p.orderNumber,m.name)
         from WarehouseOrder o
@@ -20,14 +22,14 @@ public interface WarehouseOrderRepository extends JpaRepository<WarehouseOrder, 
             or lower(m.name) like lower(concat('%', :q, '%'))
             or lower(o.productName) like lower(concat('%', :q, '%'))
             or (:key <> '' and o.trackingKey like concat('%', :key, '%'))
-            or (:key <> '' and o.externalOrderKey like concat('%', :key, '%')))
+            or (:key <> '' and o.externalOrderKey like concat('%', :key, '%')) or (:key <> '' and exists (select 1 from WarehouseOrder ref join ref.referenceKeys rk where ref.id=o.id and rk like concat('%',:key,'%'))))
         order by o.id desc
         """)
     List<WarehouseOrderView> search(String q, String key, String type, Pageable pageable);
 
     @Query("""
         select new com.zik00.shop.dto.mypage.WarehouseStorageResponse(
-            r.id,o.id,r.productName,r.quantity,r.receivedAt,r.dispatchedAt)
+            r.id,o.id,r.productName,r.quantity,coalesce(r.receivingCompletedAt,r.receivedAt),r.dispatchedAt)
         from WarehouseReceipt r, WarehouseOrder o
         where r.warehouseOrderId = o.id and o.memberId = :memberId
         order by r.receivedAt desc

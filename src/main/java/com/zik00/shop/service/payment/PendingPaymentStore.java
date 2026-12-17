@@ -61,15 +61,17 @@ public class PendingPaymentStore {
             long domesticShippingFee,
             long agencyFee,
             long estimatedShippingFee,
-            Long shippingInvoiceId
+            Long shippingInvoiceId,
+            Long adjustmentId
     ) {
         public PendingPayment(String paymentId, long memberId, long deliveryAddressId, String orderName,
                               long totalAmount, String currency, List<PendingItem> items, long productAmount,
                               long domesticShippingFee, long agencyFee, long estimatedShippingFee) {
             this(paymentId, memberId, deliveryAddressId, orderName, totalAmount, currency, null, items,
-                    productAmount, domesticShippingFee, agencyFee, estimatedShippingFee, null);
+                    productAmount, domesticShippingFee, agencyFee, estimatedShippingFee, null, null);
         }
         public PendingPayment(String paymentId,long memberId,long deliveryAddressId,String orderName,long totalAmount,String currency,String countryCode,List<PendingItem> items,long productAmount,long domesticShippingFee,long agencyFee,long estimatedShippingFee){this(paymentId,memberId,deliveryAddressId,orderName,totalAmount,currency,countryCode,items,productAmount,domesticShippingFee,agencyFee,estimatedShippingFee,null);}
+        public PendingPayment(String paymentId,long memberId,long deliveryAddressId,String orderName,long totalAmount,String currency,String countryCode,List<PendingItem> items,long productAmount,long domesticShippingFee,long agencyFee,long estimatedShippingFee,Long shippingInvoiceId){this(paymentId,memberId,deliveryAddressId,orderName,totalAmount,currency,countryCode,items,productAmount,domesticShippingFee,agencyFee,estimatedShippingFee,shippingInvoiceId,null);}
     }
 
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)

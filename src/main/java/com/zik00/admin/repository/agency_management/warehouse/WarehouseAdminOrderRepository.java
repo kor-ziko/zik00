@@ -14,7 +14,7 @@ public interface WarehouseAdminOrderRepository extends JpaRepository<WarehouseOr
  and (:memberId is null or o.memberId=:memberId) and (:purchaseId is null or o.purchaseId=:purchaseId)
  and (:q='' or lower(p.orderNumber) like lower(concat('%',:q,'%')) or lower(concat('WH-',cast(o.id as string))) like lower(concat('%',:q,'%')) or lower(m.name) like lower(concat('%',:q,'%')) or lower(o.productName) like lower(concat('%',:q,'%'))
  or (:key<>'' and o.trackingKey like concat('%',:key,'%'))
- or (:key<>'' and o.externalOrderKey like concat('%',:key,'%')))
+ or (:key<>'' and o.externalOrderKey like concat('%',:key,'%')) or (:key <> '' and exists (select 1 from WarehouseOrder ref join ref.referenceKeys rk where ref.id=o.id and rk like concat('%',:key,'%'))))
  order by o.id desc
  """)
  List<WarehouseOrderView> search(String q,String key,String type,Long memberId,Long purchaseId,Pageable page);

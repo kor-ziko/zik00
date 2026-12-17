@@ -15,8 +15,8 @@ function AuthShell({ children, step }: AuthShellProps) {
     <div className="auth-page">
       <header className="auth-topbar">
         <div className="auth-container auth-topbar-inner">
-          <a className="auth-brand" href="/" aria-label="ZIK:00 홈">
-            <span>ZIK</span><strong>:00</strong>
+          <a className="auth-brand" href="/" aria-label="KOREA FIND. 홈">
+            <span>KOREA FIND.</span>
           </a>
           <div className="auth-topbar-meta">
             {step && <span className="auth-step">{step}</span>}
@@ -28,7 +28,7 @@ function AuthShell({ children, step }: AuthShellProps) {
       {children}
       <footer className="auth-footer auth-container">
         <a href="/"><ArrowLeft size={15} aria-hidden="true" /> 쇼핑 계속하기</a>
-        <span>© ZIK:00. 한국의 좋은 상품을 일본까지.</span>
+        <span>© KOREA FIND.. 한국의 좋은 상품을 일본까지.</span>
       </footer>
     </div>
   );

@@ -5,7 +5,8 @@ import java.util.Locale;
 public enum OAuthProvider {
     GOOGLE("google", "sub"),
     KAKAO("kakao", "id"),
-    LINE("line", "userId");
+    NAVER("naver", "id"),
+    LINE("line", "sub");
 
     private final String registrationId;
     private final String userIdentifierAttribute;

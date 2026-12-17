@@ -21,19 +21,24 @@ import org.xml.sax.InputSource;
 @Service
 public class DailyDisplayExchangeRateService {
     private static final Logger log = LoggerFactory.getLogger(DailyDisplayExchangeRateService.class);
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.integrations.ConnectedServiceSettings connected;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.zik00.shop.service.security.SafeWebReader safeReader;
+    private final String initialUrl;private volatile String lastUrl;
+    private String sourceUrl(){return connected==null?initialUrl:connected.value("ecbUrl",initialUrl);}
     private final RestClient restClient;
     private volatile Snapshot snapshot;
 
     public DailyDisplayExchangeRateService(
             @Value("${shop.exchange.ecb-url:https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml}") String ecbUrl
     ) {
+        this.initialUrl=ecbUrl;this.lastUrl=ecbUrl;
         this.restClient = RestClient.builder().baseUrl(ecbUrl).build();
     }
 
     public DisplayExchangeRatesResponse ratesFor(String targetCurrency) {
         String target = targetCurrency == null ? "JPY" : targetCurrency.trim().toUpperCase();
         Snapshot current = snapshot;
-        if (current == null || current.date().isBefore(LocalDate.now().minusDays(4))) current = refreshNow();
+        if (!java.util.Objects.equals(lastUrl,sourceUrl()) || current == null || current.date().isBefore(LocalDate.now().minusDays(4))) current = refreshNow();
         BigDecimal targetPerEuro = current.perEuro().get(target);
         if (targetPerEuro == null) throw new IllegalArgumentException("지원하지 않는 표시 통화입니다.");
         Map<String, BigDecimal> rates = new LinkedHashMap<>();
@@ -52,7 +57,8 @@ public class DailyDisplayExchangeRateService {
 
     private synchronized Snapshot refreshNow() {
         try {
-            String xml = restClient.get().retrieve().body(String.class);
+            String url=sourceUrl();lastUrl=url;
+            String xml = safeReader==null?restClient.get().uri(url).retrieve().body(String.class):new String(safeReader.read(url,2000000,"application/xml,text/xml"),java.nio.charset.StandardCharsets.UTF_8);
             Snapshot refreshed = parse(xml);
             snapshot = refreshed;
             return refreshed;
