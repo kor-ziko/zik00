@@ -84,7 +84,7 @@ public class ProductPageExtractor {
             renderedOptions = page.map(document -> embeddedOptions(document, basePrice))
                     .orElseGet(RenderedOptionCatalog::empty);
             if (renderedOptions.options().isEmpty() && renderedPage.isPresent()) {
-                renderedOptions = fetch(product.sourceUrl())
+                renderedOptions = fetchSupplementary(product.sourceUrl())
                         .map(document -> embeddedOptions(document, basePrice))
                         .orElseGet(RenderedOptionCatalog::empty);
             }
@@ -214,11 +214,16 @@ public class ProductPageExtractor {
         return null;
     }
 
+    private Optional<Document> fetchSupplementary(String sourceUrl) {
+        try { return fetch(sourceUrl); } catch (RuntimeException unavailable) { return Optional.empty(); }
+    }
+
     private Optional<Document> fetch(String sourceUrl) {
         try {
             byte[] html = new com.zik00.shop.service.security.SafeWebReader().read(sourceUrl, MAX_HTML_BYTES, "text/html,application/xhtml+xml");
             return Optional.of(Jsoup.parse(new ByteArrayInputStream(html), null, sourceUrl));
-        } catch (Exception failure) { return Optional.empty(); }
+        } catch (com.zik00.shop.service.security.SafeWebReader.ReadFailure failure) { throw failure; }
+        catch (Exception failure) { return Optional.empty(); }
     }
     private ExtractedProductMetadata structuredMetadata(Document document) {
         for (Element script : document.select("script[type=application/ld+json]")) {

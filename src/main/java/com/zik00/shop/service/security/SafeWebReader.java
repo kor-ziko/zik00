@@ -24,15 +24,23 @@ public class SafeWebReader {
                         if (uri.getScheme().equals("https") && !next.getScheme().equals("https")) throw new IllegalArgumentException();
                         uri = validate(next.toString()); continue;
                     }
-                    if (response.statusCode() != 200) throw new IllegalArgumentException();
+                    if (response.statusCode() != 200) throw new ReadFailure(response.statusCode()==429?"SOURCE_RATE_LIMITED":response.statusCode()==401||response.statusCode()==403?"SOURCE_ACCESS_DENIED":"SOURCE_HTTP_ERROR");
                     byte[] bytes = body.readNBytes(maxBytes + 1);
                     if (bytes.length > maxBytes) throw new IllegalArgumentException();
                     return bytes;
                 }
             }
         } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        catch (ReadFailure failure) { throw failure; }
         catch (Exception ignored) { }
         throw new IllegalArgumentException("商品ページを読み取れませんでした。 / 상품 페이지를 읽지 못했습니다.");
+    }
+    public static class ReadFailure extends IllegalArgumentException {
+        public ReadFailure(String code){super(code);}
+    }
+    public static String failureCode(Throwable error){
+        for(int depth=0;error!=null&&depth<10;depth++,error=error.getCause())if(error instanceof ReadFailure)return error.getMessage();
+        return "PRODUCT_DATA_UNAVAILABLE";
     }
     public static URI validate(String source) {
         try {

@@ -34,12 +34,12 @@ public class OAuthReauthenticationRequestResolver implements OAuth2Authorization
     @Override
     public OAuth2AuthorizationRequest resolve(HttpServletRequest request) {
         String id=registrationId(request);
-        return customize(("naver".equals(id)?naverDelegate:delegate).resolve(request), id);
+        return customize((java.util.Set.of("naver","amazon").contains(id)?naverDelegate:delegate).resolve(request), id);
     }
 
     @Override
     public OAuth2AuthorizationRequest resolve(HttpServletRequest request, String clientRegistrationId) {
-        return customize(("naver".equals(clientRegistrationId)?naverDelegate:delegate).resolve(request, clientRegistrationId), clientRegistrationId);
+        return customize((java.util.Set.of("naver","amazon").contains(clientRegistrationId)?naverDelegate:delegate).resolve(request, clientRegistrationId), clientRegistrationId);
     }
 
     private OAuth2AuthorizationRequest customize(

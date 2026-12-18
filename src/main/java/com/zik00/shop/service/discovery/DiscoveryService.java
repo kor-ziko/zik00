@@ -27,7 +27,7 @@ public class DiscoveryService {
                         Long estimatedTaxJpy,long otherFeesJpy,long totalJpy,boolean includesAllCosts,
                         java.math.BigDecimal exchangeRate,Instant calculatedAt,String note){}
     public record View(ProductDetailResponse product,String country,String mall,boolean manual,Instant checkedAt,String matchStatus,Quote quote){}
-    public record Resolution(boolean success,View item,String sourceUrl,String country,String mall,String fallbackToken,String message){}
+    public record Resolution(boolean success,View item,String sourceUrl,String country,String mall,String fallbackToken,String message,String failureCode){public Resolution(boolean success,View item,String sourceUrl,String country,String mall,String fallbackToken,String message){this(success,item,sourceUrl,country,mall,fallbackToken,message,null);}}
     public record Results(String query,String koreanQuery,List<View> items,String note,View reference,List<com.zik00.shop.service.integrations.LiveProductSearch.Offer> externalOffers,List<com.zik00.shop.service.integrations.LiveProductSearch.Offer> japaneseOffers,String analysisMode,com.zik00.shop.service.integrations.AiProductAnalysis.Intent analysis,String searchStatus,String japaneseSearchStatus){
       public Results(String query,String koreanQuery,List<View> items,String note,View reference){this(query,koreanQuery,items,note,reference,List.of(),List.of(),"LOCAL",null,"LOCAL","LOCAL");}
     }
@@ -89,7 +89,7 @@ public class DiscoveryService {
         }catch(RuntimeException failure){
             if(failure instanceof ResponseStatusException status)throw status;
             String token=gate.grant(session,source);
-            return new Resolution(false,null,source,region.country(),region.mall(),token,"商品情報を自動で読み込めませんでした。直接入力をご利用ください。");
+            return new Resolution(false,null,source,region.country(),region.mall(),token,"商品情報を自動で読み込めませんでした。直接入力をご利用ください。",SafeWebReader.failureCode(failure));
         }
     }
 

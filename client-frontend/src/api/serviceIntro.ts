@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 export type ServiceIntroSection = {
   id: number;
   sectionType: 'HERO' | 'PROCESS' | 'VALUE' | string;
@@ -16,6 +17,6 @@ export type ServiceIntroResponse = {
 
 export async function getServiceIntro(signal?: AbortSignal): Promise<ServiceIntroResponse> {
   const response = await fetch('/api/service-intro', { signal, credentials: 'include' });
-  if (!response.ok) throw new Error('서비스 소개를 불러오지 못했습니다.');
+  if (!response.ok) throw new Error(uiText("서비스 소개를 불러오지 못했습니다."));
   return response.json() as Promise<ServiceIntroResponse>;
 }

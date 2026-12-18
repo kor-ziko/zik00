@@ -38,11 +38,11 @@ public class AllowedOriginFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        if (path.startsWith(OAUTH_AUTHORIZATION_START)
+        if (!isBlockedApiHost(request) && (path.startsWith(OAUTH_AUTHORIZATION_START)
                 || path.startsWith(OAUTH_CALLBACK)
                 || path.equals(EXIMBAY_STATUS)
                 || path.equals(EXIMBAY_RETURN)
-                || comesFromAllowedOrigin(request)) {
+                || comesFromAllowedOrigin(request))) {
             filterChain.doFilter(request, response);
             return;
         }
@@ -53,6 +53,19 @@ public class AllowedOriginFilter extends OncePerRequestFilter {
         response.setContentLength(FORBIDDEN_RESPONSE.length);
         response.setHeader("Cache-Control", "no-store");
         response.getOutputStream().write(FORBIDDEN_RESPONSE);
+    }
+
+    private boolean isBlockedApiHost(HttpServletRequest request) {
+        // The browser applications proxy through their own hosts. Do not expose
+        // this backend through the legacy public API tunnel hostname.
+        for (String value : new String[]{request.getServerName(),request.getHeader("Host"),request.getHeader("X-Forwarded-Host")}) {
+            if (value == null) continue;
+            for (String host : value.split(",")) {
+                host=host.strip().toLowerCase(java.util.Locale.ROOT);
+                if(host.equals("api.zikmarket.com") || host.startsWith("api.zikmarket.com:")) return true;
+            }
+        }
+        return false;
     }
 
     private boolean comesFromAllowedOrigin(HttpServletRequest request) {

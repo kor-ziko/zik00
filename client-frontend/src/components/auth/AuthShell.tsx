@@ -1,8 +1,9 @@
+import {uiText} from "../../i18n/text";
 import type { ReactNode } from 'react';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left.js';
-import Globe2 from 'lucide-react/dist/esm/icons/globe-2.js';
 import LockKeyhole from 'lucide-react/dist/esm/icons/lock-keyhole.js';
-import { type Locale, useLocale } from '../../locale';
+import { useLocale } from '../../locale';
+import { RegionLanguageSelector } from '../layout/RegionLanguageSelector';
 
 type AuthShellProps = {
   children: ReactNode;
@@ -10,25 +11,25 @@ type AuthShellProps = {
 };
 
 function AuthShell({ children, step }: AuthShellProps) {
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   return (
     <div className="auth-page">
       <header className="auth-topbar">
         <div className="auth-container auth-topbar-inner">
-          <a className="auth-brand" href="/" aria-label="KOREA FIND. 홈">
+          <a className="auth-brand" href="/" aria-label={locale==='ko'?'KOREA FIND. 홈':locale==='ja'?'KOREA FIND. ホーム':'KOREA FIND. Home'}>
             <span>KOREA FIND.</span>
           </a>
           <div className="auth-topbar-meta">
-            {step && <span className="auth-step">{step}</span>}
-            <label className="auth-language-select"><Globe2 size={15} aria-hidden="true" /><span className="sr-only">Language</span><select value={locale} onChange={(event) => setLocale(event.target.value as Locale)}><option value="ko">한국어</option><option value="ja">日本語</option><option value="en">English</option></select></label>
-            <span><LockKeyhole size={15} aria-hidden="true" /> 안전한 회원 인증</span>
+            {step && <span className="auth-step">{uiText(step)}</span>}
+            <span><LockKeyhole size={15} aria-hidden="true" /> {locale==='ko'?'안전한 회원 인증':locale==='ja'?'安全なアカウント認証':'Secure account sign-in'}</span>
           </div>
         </div>
       </header>
-      {children}
+      <div className="auth-container"><RegionLanguageSelector/></div>
+      {uiText(children)}
       <footer className="auth-footer auth-container">
-        <a href="/"><ArrowLeft size={15} aria-hidden="true" /> 쇼핑 계속하기</a>
-        <span>© KOREA FIND.. 한국의 좋은 상품을 일본까지.</span>
+        <a href="/"><ArrowLeft size={15} aria-hidden="true" /> {locale==='ko'?'쇼핑 계속하기':locale==='ja'?'お買い物を続ける':'Continue shopping'}</a>
+        <span>© KOREA FIND. {locale==='ko'?'한국의 좋은 상품을 일본까지.':locale==='ja'?'韓国の良い商品を日本へ。':'Korean products delivered to Japan.'}</span>
       </footer>
     </div>
   );

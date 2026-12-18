@@ -1,3 +1,4 @@
+import {uiText} from "../../i18n/text";
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
 import Globe2 from 'lucide-react/dist/esm/icons/globe-2.js';
 import Bookmark from 'lucide-react/dist/esm/icons/bookmark.js';
@@ -10,6 +11,7 @@ import { useAuthMemory } from '../../auth/AuthMemory';
 import { loginHref } from '../../auth/authNavigation';
 import { type Locale, useLocale } from '../../locale';
 import SearchBox from '../search/SearchBox';
+import { RegionLanguageSelector } from './RegionLanguageSelector';
 
 function Brand() {
   const { copy } = useLocale();
@@ -149,19 +151,19 @@ function SiteHeader() {
     <header className="site-header">
       <div className="utility-bar">
         <div className="header-inner utility-inner">
-          <span>{copy.header.tagline}</span>
-          <nav aria-label="회원 메뉴">
+          <span>{uiText(copy.header.tagline)}</span>
+          <nav aria-label={uiText("회원 메뉴")}>
             {sessionChecked && session?.authenticated ? (
               <>
-                <span className="member-greeting">{session.nickname || 'ZIK:00'}{copy.header.greeting}</span>
+                <span className="member-greeting">{session.nickname || 'ZIK:00'}{uiText(copy.header.greeting)}</span>
                 <button className="utility-link-button" type="button" onClick={handleLogout} disabled={loggingOut}>
                   {loggingOut ? copy.header.loggingOut : copy.header.logout}
                 </button>
               </>
             ) : sessionChecked ? (
-              <a href="/login">{copy.header.login}</a>
+              <a href="/login">{uiText(copy.header.login)}</a>
             ) : null}
-            <a className="utility-support-link" href={supportHref}>{copy.header.support}</a>
+            <a className="utility-support-link" href={supportHref}>{uiText(copy.header.support)}</a>
             <div className="language-switcher" ref={languageRef}>
               <button
                 className="language-button"
@@ -170,11 +172,12 @@ function SiteHeader() {
                 aria-expanded={languageOpen}
                 onClick={() => setLanguageOpen((current) => !current)}
               >
-                <Globe2 size={14} aria-hidden="true" /> {selectedLanguage.code}
+                <Globe2 size={14} aria-hidden="true" /> {uiText(selectedLanguage.code)}
                 <ChevronDown size={13} aria-hidden="true" />
               </button>
               {languageOpen && (
                 <div className="language-menu" role="menu">
+                  <RegionLanguageSelector/>
                   {languageOptions.map((option) => (
                     <button
                       className={locale === option.locale ? 'active' : ''}
@@ -184,7 +187,7 @@ function SiteHeader() {
                       key={option.locale}
                       onClick={() => { setLocale(option.locale); setLanguageOpen(false); }}
                     >
-                      <strong>{option.code}</strong><span>{option.label}</span>
+                      <strong>{uiText(option.code)}</strong><span>{uiText(option.label)}</span>
                     </button>
                   ))}
                 </div>
@@ -198,19 +201,19 @@ function SiteHeader() {
         <Brand />
         <SearchBox />
 
-        <nav className="primary-actions" aria-label="주요 메뉴">
-          <a href={mypageHref}><UserRound size={25} /><span>{copy.header.mypage}</span></a>
-          <a className={locationUrl.pathname === '/wishlist' ? 'active' : undefined} href={wishlistHref}><Bookmark size={25} />{shoppingCounts.wishlist > 0 && <span className="cart-count">{shoppingCounts.wishlist}</span>}<span>{copy.header.wishlist}</span></a>
+        <nav className="primary-actions" aria-label={uiText("주요 메뉴")}>
+          <a href={mypageHref}><UserRound size={25} /><span>{uiText(copy.header.mypage)}</span></a>
+          <a className={locationUrl.pathname === '/wishlist' ? 'active' : undefined} href={wishlistHref}><Bookmark size={25} />{shoppingCounts.wishlist > 0 && <span className="cart-count">{uiText(shoppingCounts.wishlist)}</span>}<span>{uiText(copy.header.wishlist)}</span></a>
           <a href={cartHref} className={locationUrl.pathname === '/cart' ? 'cart-link active' : 'cart-link'}>
             <ShoppingBag size={25} />
-            <span className="cart-count">{shoppingCounts.cart}</span>
-            <span>{copy.header.cart}</span>
+            <span className="cart-count">{uiText(shoppingCounts.cart)}</span>
+            <span>{uiText(copy.header.cart)}</span>
           </a>
         </nav>
 
       </div>
 
-      <nav className="category-nav header-inner" aria-label="메인 메뉴">
+      <nav className="category-nav header-inner" aria-label={uiText("메인 메뉴")}>
         {navigationItems.map((item) => (
           <a
             className={activeNavigation === item.key ? 'active' : undefined}
@@ -218,7 +221,7 @@ function SiteHeader() {
             key={item.key}
             href={item.href}
           >
-            {item.label}
+            {uiText(item.label)}
           </a>
         ))}
       </nav>

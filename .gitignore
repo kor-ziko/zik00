@@ -13,6 +13,9 @@
 /.aws/
 /credentials*.json
 /service-account*.json
+/cloudflare/*.json
+/cloudflare/config.yml
+/cloudflare/config.yaml
 
 # Gradle caches and build outputs
 .gradle/

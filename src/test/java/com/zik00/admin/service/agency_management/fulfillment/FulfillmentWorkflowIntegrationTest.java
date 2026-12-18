@@ -83,4 +83,16 @@ class FulfillmentWorkflowIntegrationTest {
         assertThat(invoice.getRefundCreditJpy()).isEqualTo(500);
         assertThat(invoice.settled()).isTrue();
     }
+
+    @Test void repeatedPackingDoesNotCreateAnotherParcel(){
+        var order=order(900000000399L);pass(order);service.pack(packInput(order));long before=parcels.count();
+        assertThatThrownBy(()->service.pack(packInput(order))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(parcels.count()).isEqualTo(before);
+    }
+    @Test void changedReceiptRejectsAnOlderInspectionWithoutSavingIt(){
+        var order=order(900000000398L);var receipt=arrival(order);long old=receipt.getVersion();
+        receipt.updateDetails("변경 상품","TRACK","ORDER","변경",1);receipts.flush();
+        assertThatThrownBy(()->service.inspect(receipt.getId(),new FulfillmentWorkflowService.InspectionInput(old,0,"PASS",1,"이전 탭에서 검수"))).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(inspections.findById(receipt.getId())).isEmpty();
+    }
 }

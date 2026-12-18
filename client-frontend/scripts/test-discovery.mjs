@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
+let translationRuntime;
 
 async function compile(path,require,globals={}){
  const source=await readFile(new URL(path,import.meta.url),'utf8');
  const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- const module={exports:{}};vm.runInNewContext(code,{exports:module.exports,module,require,Response,Error,...globals});return module.exports;
+ const module={exports:{}};vm.runInNewContext(code,{exports:module.exports,module,require:name=>name.includes('i18n/text')?translationRuntime:require(name),Response,Error,...globals});return module.exports;
 }
+const translationMessages=JSON.parse(await readFile(new URL('../src/i18n/messages.json',import.meta.url),'utf8'));
+translationRuntime=await compile('../src/i18n/text.ts',()=>({default:translationMessages}));translationRuntime.setUiLocale('ko');
 const loginFailure=await compile('../src/auth/loginFailure.ts',()=>({}));
 assert.ok(loginFailure.loginFailureMessage('oauth-session').includes('쿠키'));
 assert.ok(loginFailure.loginFailureMessage('oauth-configuration').includes('Callback'));
@@ -75,13 +78,15 @@ console.log('Readable tracking states and invalid event time fallback passed.');
 // Exercise the login component: unavailable providers must not navigate.
 {
  let loginStates=[],loginEffects=[],loginCursor=0;
- const loginHooks={useState(initial){const i=loginCursor++;if(!(i in loginStates))loginStates[i]=initial;return[loginStates[i],value=>{loginStates[i]=value}];},useEffect(fn){loginCursor++;if(!loginEffects.length)loginEffects.push(fn);}};
- const loginWindow={location:{search:'',reload(){}},};
- const Login=await compile('../src/components/auth/LoginPage.tsx',name=>name==='react'?loginHooks:name==='react/jsx-runtime'?{jsx:element,jsxs:element}:name.includes('authNavigation')?{safeReturnTo:()=>'/orders',rememberLoginDestination:()=>{}}:name.includes('loginFailure')?loginFailure:{default:'stub'},{window:loginWindow,URLSearchParams,AbortSignal,fetch:async()=>({ok:true,json:async()=>[{id:'google',available:true},{id:'kakao',available:false},{id:'naver',available:true},{id:'line',available:false}]})});
+ const loginHooks={useState(initial){const i=loginCursor++;if(!(i in loginStates))loginStates[i]=initial;return[loginStates[i],value=>{loginStates[i]=typeof value==='function'?value(loginStates[i]):value}];},useEffect(fn){const i=loginCursor++;if(!(i in loginEffects))loginEffects[i]=fn;}};
+ const loginWindow={location:{search:'',reload(){}},setTimeout,clearTimeout};
+ let requestedLoginUrl='';
+ const Login=await compile('../src/components/auth/LoginPage.tsx',name=>name==='react'?loginHooks:name==='react/jsx-runtime'?{jsx:element,jsxs:element}:name==='../../locale'?{useLocale:()=>({country:'KR',locale:'ko'})}:name.includes('authNavigation')?{safeReturnTo:()=>'/orders',rememberLoginDestination:()=>{}}:name.includes('loginFailure')?loginFailure:{default:'stub'},{window:loginWindow,URLSearchParams,AbortSignal,AbortController,fetch:async url=>{requestedLoginUrl=url;return {ok:true,json:async()=>[{id:'google',available:true},{id:'kakao',available:false},{id:'naver',available:true}]};}});
  const renderLogin=()=>{loginCursor=0;return Login.default();};
  let loginTree=renderLogin();
  assert.equal(nodes(loginTree).filter(n=>n.type==='a'&&n.props.href?.startsWith('/oauth2')).length,0);
- loginEffects[0]();await new Promise(resolve=>setImmediate(resolve));loginTree=renderLogin();
+ loginEffects.filter(Boolean).forEach(effect=>effect());await new Promise(resolve=>setImmediate(resolve));loginTree=renderLogin();
+ assert.equal(requestedLoginUrl,'/api/auth/providers?country=KR');
  assert.equal(nodes(loginTree).filter(n=>n.type==='a'&&n.props.href?.startsWith('/oauth2')).length,2);
  const disabled=nodes(loginTree).find(n=>n.type==='a'&&n.props.className==='social-login-button kakao');
  assert.equal(disabled.props['aria-disabled'],true);assert.equal(disabled.props.href,undefined);
@@ -96,3 +101,47 @@ assert.equal(progress.orderGroup('국제 배송중'),'SHIP');
 assert.equal(progress.orderGroup('포장중'),'WAREHOUSE');
 assert.equal(progress.orderGroup('배송완료'),'DONE');
 console.log('Korea inbound and Japan international delivery stages remain distinct.');
+
+// Preference changes must not change each other or the Japan checkout market.
+{
+ let preferenceStates=[],preferenceCursor=0,preferenceEffects=[];
+ const preferenceHooks={createContext:()=>({Provider:'provider'}),useState(initial){const i=preferenceCursor++;if(!(i in preferenceStates))preferenceStates[i]=typeof initial==='function'?initial():initial;return[preferenceStates[i],value=>{preferenceStates[i]=value;}];},useRef(initial){const i=preferenceCursor++;return preferenceStates[i]??(preferenceStates[i]={current:initial});},useEffect(fn){preferenceEffects.push(fn);},useMemo(fn){return fn();}};
+ const storage=new Map();let resolveContext;
+ const policy=await compile('../src/marketPolicy.ts',()=>({}));
+ const localization=await compile('../src/locale.tsx',name=>name==='react'?preferenceHooks:name==='react/jsx-runtime'?{jsx:element,jsxs:element}:name.includes('marketPolicy')?policy:{},{window:{localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)}},navigator:{language:'ja-JP'},document:{documentElement:{}},fetch:()=>new Promise(resolve=>{resolveContext=resolve;})});
+ const preferences=()=>{preferenceCursor=0;preferenceEffects=[];return localization.LocaleProvider({children:null}).props.value;};
+ let value=preferences();const initialEffects=preferenceEffects;initialEffects.forEach(fn=>fn());
+ assert.equal(value.locale,'ja');value.setCountry('US');value=preferences();assert.equal(value.locale,'ja');assert.equal(value.country,'US');assert.equal(value.currency,'JPY');
+ value.setLocale('en');value=preferences();assert.equal(value.country,'US');assert.equal(value.locale,'en');
+ resolveContext({ok:true,json:async()=>({countryCode:'JP',suggestedLocale:'ja'})});await new Promise(resolve=>setImmediate(resolve));value=preferences();
+ assert.equal(value.country,'US','late geo response cannot overwrite user choice');assert.equal(value.locale,'en');
+ preferenceEffects.forEach(fn=>fn());assert.equal(storage.get('zik.locale'),'en');assert.equal(storage.get('zik.country'),'US');
+ const english=translationMessages;
+ const discoverySource=await readFile(new URL('../src/discovery/KoreaFindApp.tsx',import.meta.url),'utf8');
+ const ast=ts.createSourceFile('KoreaFindApp.tsx',discoverySource,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX);
+ function checkCopy(node){if(ts.isCallExpression(node)&&node.expression.getText(ast)==='t'&&node.arguments.length===2&&ts.isStringLiteral(node.arguments[0]))assert(english[node.arguments[0].text.replace(/\s+/g,' ').trim()]?.en,`English discovery copy missing: ${node.arguments[0].text}`);ts.forEachChild(node,checkCopy);}checkCopy(ast);
+ assert.equal(policy.activeCheckoutMarket.countryCode,'JP');assert.equal(policy.activeCheckoutMarket.currency,'JPY');
+}
+console.log('Independent persisted region/language, late detection protection, discovery English and Japan checkout policy passed.');
+
+{ const source = await (await import('node:fs/promises')).readFile(new URL('../src/discovery/KoreaFindApp.tsx', import.meta.url), 'utf8'); if (source.includes('referrerPolicy="no-referrer"') || !source.includes('referrerPolicy="same-origin"')) throw new Error('Product proxy images must retain same-origin referrers'); console.log('Product image proxy same-origin referrer regression passed.'); }
+
+{
+ let calls=0,rejectRequest,resolveRequest;
+ const jsx=(type,props)=>({type,props});
+ const component=await compile('../src/discovery/KoreaFindApp.tsx',name=>{
+  if(name==='react')return {useState:initial=>[typeof initial==='function'?initial():initial,()=>{}],useRef:initial=>({current:initial}),useEffect:()=>{}};
+  if(name==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'};
+  if(name==='../locale')return {useLocale:()=>({locale:'ko',country:'JP'})};
+  if(name==='./api')return {request:()=>{calls++;return new Promise((resolve,reject)=>{resolveRequest=resolve;rejectRequest=reject;});}};
+  return new Proxy({},{get:()=>()=>null});
+ },{sessionStorage:{getItem:()=>null},window:{location:{search:''}},URLSearchParams,Intl,URL});
+ const tree=component.default({path:'/search/url'});
+ function find(node){if(!node||typeof node!=='object')return null;if(node.type==='form')return node;for(const child of [node.props?.children].flat(Infinity)){const found=find(child);if(found)return found;}return null;}
+ const form=find(tree);assert(form);const event={preventDefault(){}};
+ form.props.onSubmit(event);form.props.onSubmit(event);assert.equal(calls,1,'Immediate double submit must send one request');
+ rejectRequest(new Error('network interrupted'));await new Promise(resolve=>setTimeout(resolve,0));
+ form.props.onSubmit(event);assert.equal(calls,2,'Retry must become possible after a failed request');
+ resolveRequest({success:false,item:null,fallbackToken:null});await new Promise(resolve=>setTimeout(resolve,0));
+ console.log('Actual URL form: same-tick double submit blocked and retry after network failure passed.');
+}

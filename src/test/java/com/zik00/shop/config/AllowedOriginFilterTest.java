@@ -85,4 +85,15 @@ class AllowedOriginFilterTest {
         filter.doFilter(request, response, chain);
         return continued.get() ? 200 : response.getStatus();
     }
+
+    @Test void legacyApiHostIsBlockedEvenWithAllowedOriginOrCallbackPath() throws Exception {
+        for(String path:List.of("/api/discovery/capabilities","/oauth2/authorization/google","/api/payment/eximbay/status")){
+            var request=new MockHttpServletRequest("GET",path);request.addHeader("Host","api.zikmarket.com");request.addHeader("Origin","http://localhost:5174");var response=new MockHttpServletResponse();
+            filter.doFilter(request,response,(a,b)->{throw new AssertionError("Direct API host must be blocked");});assertEquals(403,response.getStatus());
+        }
+    }
+    @Test void legacyForwardedApiHostIsAlsoBlocked() throws Exception {
+        var request=new MockHttpServletRequest("GET","/api/discovery/capabilities");request.addHeader("Host","127.0.0.1:8080");request.addHeader("X-Forwarded-Host","api.zikmarket.com");request.addHeader("Origin","http://localhost:5174");var response=new MockHttpServletResponse();
+        filter.doFilter(request,response,(a,b)->{throw new AssertionError("API tunnel must be blocked");});assertEquals(403,response.getStatus());
+    }
 }

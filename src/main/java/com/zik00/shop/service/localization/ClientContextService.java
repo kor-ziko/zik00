@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 public class ClientContextService {
     private static final Set<String> KNOWN_COUNTRIES = Set.of(
             "JP", "KR", "US", "GB", "CA", "AU", "NZ", "SG", "DE", "FR", "IT", "ES",
-            "CN", "HK", "TH", "PH", "MY", "CH"
+            "CN", "HK", "TH", "PH", "MY", "CH", "TW", "ID"
     );
 
     public ClientContextResponse detect(HttpServletRequest request) {

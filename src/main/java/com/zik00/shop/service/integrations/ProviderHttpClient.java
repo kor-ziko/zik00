@@ -11,7 +11,7 @@ import org.springframework.web.client.RestClient;
 /** Server-only credentials, bounded responses, fixed vendor hosts, no automatic redirect. */
 @Component
 public class ProviderHttpClient {
- private static final Set<String> HOSTS=Set.of("api.openai.com","api.search.brave.com","production-sfo.browserless.io","apis.tracker.delivery","openapi.11st.co.kr","openapi.naver.com");
+ private static final Set<String> HOSTS=Set.of("api.openai.com","api.search.brave.com","production-sfo.browserless.io","apis.tracker.delivery","openapi.11st.co.kr","openapi.naver.com","api.aftership.com","public-api.easyship.com");
  @org.springframework.beans.factory.annotation.Autowired(required=false) private RuntimeIntegrationSettings runtime;
  private final RestClient client;
  private LocalDate day=LocalDate.now(ZoneOffset.UTC);private int used;

@@ -5886,3 +5886,16 @@ img {
 .social-login-button.naver{background:#03c75a;color:#fff;border-color:#03c75a}.social-login-button.naver:hover{background:#02b350;color:#fff;}
 
 .social-login-button.line{background:#06c755;color:#fff;border-color:#06c755}.social-login-button.line[aria-disabled=true]{background:#e2e8f0;color:#64748b;border-color:#cbd5e1}
+.region-language-selector { padding:12px; border:1px solid #c4b5fd; border-radius:10px; background:#f5f3ff; color:#24123d; }
+.region-language-controls { display:flex; flex-wrap:wrap; gap:12px; }
+.region-language-controls label { display:grid; flex:1; min-width:120px; gap:5px; font-size:13px; font-weight:600; }
+.region-language-controls select { width:100%; min-height:44px; padding:8px; border:1px solid #a78bfa; border-radius:6px; background:#fff; color:#24123d; font-size:16px; }
+.region-language-selector small { display:block; line-height:1.5; margin-top:8px; }
+.language-menu:has(.region-language-selector) { min-width:300px; max-width:calc(100vw - 24px); }
+.login-other-methods { width:100%; min-height:44px; margin-top:12px; border:1px solid #a78bfa; border-radius:8px; background:#f5f3ff; color:#4c1d95; cursor:pointer; }
+.country-customs-panel { margin:12px 0; padding:12px; border:1px solid #c4b5fd; border-radius:8px; background:#fff; color:#24123d; font-size:13px; line-height:1.6; }
+.country-customs-panel summary { cursor:pointer; font-weight:700; }
+.country-customs-panel a { display:block; margin:8px 0; color:#5b21b6; text-decoration:underline; }
+.country-customs-panel form { display:grid; gap:10px; margin-top:12px; }
+.country-customs-panel label { display:grid; gap:4px; }
+.country-customs-panel input { width:100%; min-height:44px; font-size:16px; }

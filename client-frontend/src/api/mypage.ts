@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 import { fetchAuthenticated, getCsrfToken } from './auth';
 
 export type MypageSummary = {
@@ -101,9 +102,9 @@ async function requestJson<T>(path: string): Promise<T> {
     const response = await fetchAuthenticated(path);
     if (response.status === 401) {
       window.location.replace('/login');
-      throw new Error('로그인이 필요합니다.');
+      throw new Error(uiText("로그인이 필요합니다."));
     }
-    if (!response.ok) throw new Error('마이페이지 정보를 불러오지 못했습니다.');
+    if (!response.ok) throw new Error(uiText("마이페이지 정보를 불러오지 못했습니다."));
     return response.json() as Promise<T>;
   })();
   requestsInFlight.set(path, request);
@@ -141,7 +142,7 @@ export async function createInquiry(title: string, content: string, images: File
     throw new Error(error.messages?.[0] || '문의를 등록하지 못했습니다.');
   } catch (reason) {
     if (reason instanceof Error) throw reason;
-    throw new Error('문의를 등록하지 못했습니다.');
+    throw new Error(uiText("문의를 등록하지 못했습니다."));
   }
 }
 

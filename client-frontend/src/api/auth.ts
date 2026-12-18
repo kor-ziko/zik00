@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 import { clearAccessSession, hasActiveAccessSession, setAccessSession } from '../auth/AuthMemory';
 import type { RegistrationTerm } from '../content/registrationTerms';
 
@@ -98,8 +99,8 @@ export class ApiError extends Error {
 
 async function readError(response: Response) {
   const fallback = response.status === 401
-    ? '로그인 세션이 만료되었습니다.'
-    : '요청을 처리하지 못했습니다.';
+    ? uiText("로그인 세션이 만료되었습니다.")
+    : uiText("요청을 처리하지 못했습니다.");
   try {
     const body = await response.json() as ApiErrorResponse;
     return new ApiError(body.messages?.length ? body.messages : [fallback], response.status);

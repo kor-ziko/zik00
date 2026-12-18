@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => {
   };
   return {
     plugins: [frontendSecurity(),react()],
+    build: {rollupOptions:{output:{manualChunks(id){if(id.includes('/i18n/'))return 'translations';}}}},
     server: {
       host: '127.0.0.1',
       port: 5174,

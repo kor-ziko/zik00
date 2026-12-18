@@ -6,7 +6,8 @@ public enum OAuthProvider {
     GOOGLE("google", "sub"),
     KAKAO("kakao", "id"),
     NAVER("naver", "id"),
-    LINE("line", "sub");
+    LINE("line", "sub"),
+    MICROSOFT("microsoft", "id"), AMAZON("amazon", "user_id"), DISCORD("discord", "id"), GITHUB("github", "id");
 
     private final String registrationId;
     private final String userIdentifierAttribute;

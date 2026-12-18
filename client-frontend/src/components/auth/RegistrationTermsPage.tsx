@@ -1,3 +1,4 @@
+import {uiText,uiFormat} from "../../i18n/text";
 import { useEffect, useRef, useState } from 'react';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left.js';
 import Check from 'lucide-react/dist/esm/icons/check.js';
@@ -47,7 +48,7 @@ function RegistrationTermsPage() {
           window.location.replace('/login?reason=registration-expired');
           return;
         }
-        setError('가입 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.');
+        setError(uiText("가입 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요."));
       })
       .finally(() => {
         if (active) setCheckingSession(false);
@@ -86,7 +87,7 @@ function RegistrationTermsPage() {
         }
         setError(requestError.messages.join(' '));
       } else {
-        setError('약관 동의를 저장하지 못했습니다. 다시 시도해주세요.');
+        setError(uiText("약관 동의를 저장하지 못했습니다. 다시 시도해주세요."));
       }
     } finally {
       submittingRef.current = false;
@@ -95,7 +96,7 @@ function RegistrationTermsPage() {
   };
 
   if (checkingSession) {
-    return <div className="auth-loading"><LoaderCircle className="spin" aria-hidden="true" /><span>가입 정보를 확인하고 있습니다.</span></div>;
+    return <div className="auth-loading"><LoaderCircle className="spin" aria-hidden="true" /><span>{uiText("가입 정보를 확인하고 있습니다.")}</span></div>;
   }
 
   return (
@@ -103,26 +104,26 @@ function RegistrationTermsPage() {
       <main className="auth-container terms-layout">
         <header className="terms-heading">
           <p className="auth-kicker">TERMS &amp; PRIVACY</p>
-          <h1>서비스 이용을 위해<br />약관에 동의해주세요.</h1>
-          <p>필수 항목에 모두 동의한 후 회원정보 입력을 계속할 수 있습니다.</p>
+          <h1>{uiText("서비스 이용을 위해")}<br />{uiText("약관에 동의해주세요.")}</h1>
+          <p>{uiText("필수 항목에 모두 동의한 후 회원정보 입력을 계속할 수 있습니다.")}</p>
         </header>
 
-        <div className="signup-progress" aria-label="가입 진행 단계">
-          <span className="done"><Check size={14} /> Google 인증</span>
+        <div className="signup-progress" aria-label={uiText("가입 진행 단계")}>
+          <span className="done"><Check size={14} /> {uiText(" Google 인증")}</span>
           <i />
-          <span className="active">약관동의</span>
+          <span className="active">{uiText("약관동의")}</span>
           <i />
-          <span>추가정보 입력</span>
+          <span>{uiText("추가정보 입력")}</span>
           <i />
-          <span>가입 완료</span>
+          <span>{uiText("가입 완료")}</span>
         </div>
 
         <section className="terms-card" aria-labelledby="terms-title">
-          {error && <p className="form-alert" role="alert">{error}</p>}
+          {error && <p className="form-alert" role="alert">{uiText(error)}</p>}
 
           <label className="terms-all-check">
             <input type="checkbox" checked={allAgreed} onChange={(event) => toggleAll(event.target.checked)} />
-            <span><strong id="terms-title">전체 약관 동의</strong><small>선택 항목을 포함한 아래 약관 전체에 동의합니다.</small></span>
+            <span><strong id="terms-title">{uiText("전체 약관 동의")}</strong><small>{uiText("선택 항목을 포함한 아래 약관 전체에 동의합니다.")}</small></span>
           </label>
 
           <div className="terms-documents">
@@ -130,12 +131,12 @@ function RegistrationTermsPage() {
               <article className="terms-document" key={term.id}>
                 <header>
                   <div>
-                    <span>{term.stitle}</span>
-                    <h2>{term.title}</h2>
+                    <span>{uiText(term.stitle)}</span>
+                    <h2>{uiText(term.title)}</h2>
                   </div>
                 </header>
 
-                <div className="terms-document-content" tabIndex={0} aria-label={`${term.title} 내용`}>
+                <div className="terms-document-content" tabIndex={0} aria-label={uiFormat("{0} 내용",term.title)}>
                   <p>{term.content}</p>
                 </div>
 
@@ -145,7 +146,7 @@ function RegistrationTermsPage() {
                     checked={agreements[term.id]}
                     onChange={(event) => toggleTerm(term.id, event.target.checked)}
                   />
-                  <span><b>{term.required ? '[필수]' : '[선택]'}</b> {term.button}</span>
+                  <span><b>{term.required ? uiText("[필수]") : uiText("[선택]")}</b> {uiText(term.button)}</span>
                 </label>
               </article>
             ))}
@@ -153,13 +154,13 @@ function RegistrationTermsPage() {
 
           <div className="terms-security-note">
             <ShieldCheck size={18} />
-            <span>동의 여부는 가입 완료 전까지 임시 가입정보와 함께 안전하게 보관됩니다.</span>
+            <span>{uiText("동의 여부는 가입 완료 전까지 임시 가입정보와 함께 안전하게 보관됩니다.")}</span>
           </div>
 
           <div className="terms-actions">
-            <a href="/login"><ArrowLeft size={18} /> 로그인으로 돌아가기</a>
+            <a href="/login"><ArrowLeft size={18} /> {uiText(" 로그인으로 돌아가기")}</a>
             <button type="button" onClick={handleContinue} disabled={!allRequired || submitting}>
-              {submitting ? <><LoaderCircle className="spin" size={18} /> 처리 중</> : <>동의하고 계속하기 <ChevronRight size={19} /></>}
+              {submitting ? <><LoaderCircle className="spin" size={18} /> {uiText(" 처리 중")}</> : <>{uiText("동의하고 계속하기 ")}<ChevronRight size={19} /></>}
             </button>
           </div>
         </section>

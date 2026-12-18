@@ -50,11 +50,11 @@ if($AdminCredential){
         $adminPaths+=@('/api/admin/agency-management/operations/orders','/api/admin/agency-management/operations/policy','/api/admin/agency-management/operations/cases','/api/admin/agency-management/operations/labels','/api/admin/agency-management/operations/scan/history','/api/admin/agency-management/operations/xlsx/template?kind=labels','/api/admin/agency-management/operations/xlsx/template?kind=references','/api/admin/agency-management/operations/xlsx/export?kind=orders')
         foreach($path in $adminPaths){Check-Get $AdminOrigin $path $AdminOrigin @(200,204) $auditSession}
         $fields=Invoke-RestMethod "$AdminOrigin/api/admin/settings-management/integrations" -WebSession $auditSession -Headers $headers -TimeoutSec 15
-        $results.Add([pscustomobject]@{url='check:integration-fields';status=$fields.Count;passed=($fields.Count -eq 111)})
+        $results.Add([pscustomobject]@{url='check:integration-fields';status=$fields.Count;passed=($fields.Count -eq 139)})
         $mallGroups=@($fields|Where-Object {$_.group -like '쇼핑몰 · *'}|Select-Object -ExpandProperty group -Unique).Count
         $results.Add([pscustomobject]@{url='check:shopping-search-provider-groups';status=$mallGroups;passed=($mallGroups -eq 11)})
         $lineFields=@($fields|Where-Object {$_.group -eq 'LINE 로그인'}).Count
-        $results.Add([pscustomobject]@{url='check:line-login-settings';status=$lineFields;passed=($lineFields -eq 4)})
+        $results.Add([pscustomobject]@{url='check:line-login-settings';status=$lineFields;passed=($lineFields -eq 5)})
         $paymentCatalog=Invoke-RestMethod "$AdminOrigin/api/admin/settings-management/country-payment-methods/catalog" -WebSession $auditSession -Headers $headers -TimeoutSec 15
         $paymentCount=@($paymentCatalog.paymentMethods).Count
         $results.Add([pscustomobject]@{url='check:payment-method-public-catalogue';status=$paymentCount;passed=($paymentCount -eq 70)})

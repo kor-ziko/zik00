@@ -1,3 +1,4 @@
+import {uiText,uiFormat} from "../../i18n/text";
 import Check from 'lucide-react/dist/esm/icons/check.js';
 import ChevronRight from 'lucide-react/dist/esm/icons/chevron-right.js';
 import Minus from 'lucide-react/dist/esm/icons/minus.js';
@@ -32,7 +33,7 @@ function CartPage() {
         window.location.replace(loginHref('/cart'));
         return;
       }
-      setError(reason instanceof Error ? reason.message : '장바구니를 불러오지 못했습니다.');
+      setError(reason instanceof Error ? reason.message : uiText("장바구니를 불러오지 못했습니다."));
     });
   };
 
@@ -60,7 +61,7 @@ function CartPage() {
       const updated = await updateCartQuantity(item.id, quantity);
       setItems((current) => current?.map((candidate) => candidate.id === item.id ? updated : candidate) ?? []);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '수량을 변경하지 못했습니다.');
+      setError(reason instanceof Error ? reason.message : uiText("수량을 변경하지 못했습니다."));
     } finally {
       markWorking(item.id, false);
     }
@@ -73,7 +74,7 @@ function CartPage() {
       setItems((current) => current?.filter((item) => item.id !== itemId) ?? []);
       setSelectedIds((current) => { const next = new Set(current); next.delete(itemId); return next; });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '상품을 삭제하지 못했습니다.');
+      setError(reason instanceof Error ? reason.message : uiText("상품을 삭제하지 못했습니다."));
     } finally {
       markWorking(itemId, false);
     }
@@ -88,7 +89,7 @@ function CartPage() {
       setItems((current) => current?.filter((item) => !selectedIds.has(item.id)) ?? []);
       setSelectedIds(new Set());
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '선택 상품을 삭제하지 못했습니다.');
+      setError(reason instanceof Error ? reason.message : uiText("선택 상품을 삭제하지 못했습니다."));
       loadCart();
     } finally {
       setWorkingIds(new Set());
@@ -103,32 +104,32 @@ function CartPage() {
     <div className="app-shell shopping-page-shell">
       <SiteHeader />
       <main className="cart-page header-inner">
-        <nav className="information-breadcrumb" aria-label="현재 위치"><a href="/">홈</a><ChevronRight size={13} /><span>장바구니</span></nav>
-        <header className="shopping-page-heading"><p>SHOPPING CART</p><h1>장바구니</h1><span>선택한 옵션과 수량을 확인한 뒤 주문을 진행하세요.</span></header>
-        {error && <p className="shopping-page-error" role="alert">{error}<button type="button" onClick={() => setError('')}>닫기</button></p>}
-        {!items ? <div className="information-loading" role="status">장바구니를 불러오는 중입니다.</div> : items.length === 0 ? (
-          <section className="shopping-empty"><ShoppingBag size={34} /><h2>장바구니가 비어 있습니다.</h2><p>상품 URL을 입력해 상품을 확인하고 장바구니에 담아보세요.</p><a href="/">상품 URL 입력하기</a></section>
+        <nav className="information-breadcrumb" aria-label={uiText("현재 위치")}><a href="/">{uiText("홈")}</a><ChevronRight size={13} /><span>{uiText("장바구니")}</span></nav>
+        <header className="shopping-page-heading"><p>SHOPPING CART</p><h1>{uiText("장바구니")}</h1><span>{uiText("선택한 옵션과 수량을 확인한 뒤 주문을 진행하세요.")}</span></header>
+        {error && <p className="shopping-page-error" role="alert">{uiText(error)}<button type="button" onClick={() => setError('')}>{uiText("닫기")}</button></p>}
+        {!items ? <div className="information-loading" role="status">{uiText("장바구니를 불러오는 중입니다.")}</div> : items.length === 0 ? (
+          <section className="shopping-empty"><ShoppingBag size={34} /><h2>{uiText("장바구니가 비어 있습니다.")}</h2><p>{uiText("상품 URL을 입력해 상품을 확인하고 장바구니에 담아보세요.")}</p><a href="/">{uiText("상품 URL 입력하기")}</a></section>
         ) : (
           <div className="cart-layout">
-            <section className="cart-items-panel" aria-label="장바구니 상품">
-              <div className="cart-list-toolbar"><label><input type="checkbox" checked={selectedIds.size === items.length} onChange={toggleAll} /><span>전체 선택 ({selectedIds.size}/{items.length})</span></label><button type="button" onClick={removeSelected}><Trash2 size={15} />선택 삭제</button></div>
+            <section className="cart-items-panel" aria-label={uiText("장바구니 상품")}>
+              <div className="cart-list-toolbar"><label><input type="checkbox" checked={selectedIds.size === items.length} onChange={toggleAll} /><span>{uiText("전체 선택 (")}{uiText(selectedIds.size)}/{uiText(items.length)})</span></label><button type="button" onClick={removeSelected}><Trash2 size={15} />{uiText("선택 삭제")}</button></div>
               <div className="cart-item-list">
                 {items.map((item) => (
                   <article className="cart-item" key={item.id}>
-                    <label className="cart-item-check"><input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => setSelectedIds((current) => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })} /><span className="sr-only">{item.productName} 선택</span></label>
+                    <label className="cart-item-check"><input type="checkbox" checked={selectedIds.has(item.id)} onChange={() => setSelectedIds((current) => { const next = new Set(current); if (next.has(item.id)) next.delete(item.id); else next.add(item.id); return next; })} /><span className="sr-only">{item.productName} {uiText(" 선택")}</span></label>
                     <a className="cart-item-image" href={`/products/${item.productId}`}><img src={item.imageUrl || '/assets/product-shoes.webp'} alt={item.productName} /></a>
-                    <div className="cart-item-info"><small>{item.brand || '브랜드 정보 없음'}</small><a href={`/products/${item.productId}`}><h2>{item.productName}</h2></a>{Object.keys(item.selectedOptions).length > 0 ? <dl>{Object.entries(item.selectedOptions).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl> : <p>단일 상품</p>}</div>
-                    <div className="cart-item-purchase"><strong>{toJpy(item.unitPrice, item.currency) === null ? '환율 계산 중' : displayJpy((toJpy(item.unitPrice, item.currency) ?? 0) * item.quantity)}</strong><div className="cart-quantity"><button type="button" aria-label="수량 줄이기" disabled={workingIds.has(item.id) || item.quantity <= 1} onClick={() => changeQuantity(item, item.quantity - 1)}><Minus size={13} /></button><span>{item.quantity}</span><button type="button" aria-label="수량 늘리기" disabled={workingIds.has(item.id) || item.quantity >= 10} onClick={() => changeQuantity(item, item.quantity + 1)}><Plus size={13} /></button></div><button className="cart-item-remove" type="button" aria-label={`${item.productName} 삭제`} onClick={() => remove(item.id)} disabled={workingIds.has(item.id)}><Trash2 size={17} /></button></div>
+                    <div className="cart-item-info"><small>{item.brand || '브랜드 정보 없음'}</small><a href={`/products/${item.productId}`}><h2>{item.productName}</h2></a>{Object.keys(item.selectedOptions).length > 0 ? <dl>{Object.entries(item.selectedOptions).map(([name, value]) => <div key={name}><dt>{uiText(name)}</dt><dd>{uiText(value)}</dd></div>)}</dl> : <p>{uiText("단일 상품")}</p>}</div>
+                    <div className="cart-item-purchase"><strong>{toJpy(item.unitPrice, item.currency) === null ? uiText("환율 계산 중") : displayJpy((toJpy(item.unitPrice, item.currency) ?? 0) * item.quantity)}</strong><div className="cart-quantity"><button type="button" aria-label={uiText("수량 줄이기")} disabled={workingIds.has(item.id) || item.quantity <= 1} onClick={() => changeQuantity(item, item.quantity - 1)}><Minus size={13} /></button><span>{uiText(item.quantity)}</span><button type="button" aria-label={uiText("수량 늘리기")} disabled={workingIds.has(item.id) || item.quantity >= 10} onClick={() => changeQuantity(item, item.quantity + 1)}><Plus size={13} /></button></div><button className="cart-item-remove" type="button" aria-label={uiFormat("{0} 삭제",item.productName)} onClick={() => remove(item.id)} disabled={workingIds.has(item.id)}><Trash2 size={17} /></button></div>
                   </article>
                 ))}
               </div>
             </section>
 
             <aside className="cart-summary">
-              <h2>주문 예정 금액</h2><dl><div><dt>선택 상품</dt><dd>{selectedItems.reduce((sum, item) => sum + item.quantity, 0)}개</dd></div><div><dt>상품 금액</dt><dd>{productTotalJpy === null ? '환율 계산 중' : displayJpy(productTotalJpy)}</dd></div><div><dt>예상 국제배송비</dt><dd>결제 단계에서 자동 계산</dd></div></dl>
-              <div className="cart-summary-total"><span>상품 금액</span><strong>{productTotalJpy === null ? '환율 계산 중' : displayJpy(productTotalJpy)}</strong></div>
-              <button type="button" disabled={selectedItems.length === 0} onClick={() => window.location.assign(`/checkout?items=${[...selectedIds].join(',')}`)}><Check size={18} />선택 상품 주문하기</button>
-              <small><PackageCheck size={15} />예상 국제배송비를 포함한 최종 결제금액은 다음 단계에서 확인됩니다.</small>
+              <h2>{uiText("주문 예정 금액")}</h2><dl><div><dt>{uiText("선택 상품")}</dt><dd>{selectedItems.reduce((sum, item) => sum + item.quantity, 0)}{uiText("개")}</dd></div><div><dt>{uiText("상품 금액")}</dt><dd>{productTotalJpy === null ? uiText("환율 계산 중") : displayJpy(productTotalJpy)}</dd></div><div><dt>{uiText("예상 국제배송비")}</dt><dd>{uiText("결제 단계에서 자동 계산")}</dd></div></dl>
+              <div className="cart-summary-total"><span>{uiText("상품 금액")}</span><strong>{productTotalJpy === null ? uiText("환율 계산 중") : displayJpy(productTotalJpy)}</strong></div>
+              <button type="button" disabled={selectedItems.length === 0} onClick={() => window.location.assign(`/checkout?items=${[...selectedIds].join(',')}`)}><Check size={18} />{uiText("선택 상품 주문하기")}</button>
+              <small><PackageCheck size={15} />{uiText("예상 국제배송비를 포함한 최종 결제금액은 다음 단계에서 확인됩니다.")}</small>
             </aside>
           </div>
         )}

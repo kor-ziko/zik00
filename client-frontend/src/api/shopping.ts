@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 import { fetchAuthenticated, getCsrfToken } from './auth';
 
 export type ProductSnapshot = {
@@ -29,7 +30,7 @@ export type ShoppingCounts = { wishlist: number; cart: number };
 export class ShoppingAuthRequiredError extends Error {}
 
 async function readError(response: Response, fallback: string): Promise<never> {
-  if (response.status === 401) throw new ShoppingAuthRequiredError('로그인이 필요합니다.');
+  if (response.status === 401) throw new ShoppingAuthRequiredError(uiText("로그인이 필요합니다."));
   const body = await response.json().catch(() => ({})) as {
     detail?: string;
     error?: string;
@@ -56,9 +57,9 @@ async function getJson<T>(path: string): Promise<T> {
   try {
     response = await fetchAuthenticated(path);
   } catch {
-    throw new Error('서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.');
+    throw new Error(uiText("서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요."));
   }
-  if (!response.ok) return readError(response, '정보를 불러오지 못했습니다.');
+  if (!response.ok) return readError(response, uiText("정보를 불러오지 못했습니다."));
   return response.json() as Promise<T>;
 }
 
@@ -75,9 +76,9 @@ async function mutateJson<T>(path: string, method: 'POST' | 'PATCH' | 'DELETE', 
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.');
+    throw new Error(uiText("서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요."));
   }
-  if (!response.ok) return readError(response, '요청을 처리하지 못했습니다.');
+  if (!response.ok) return readError(response, uiText("요청을 처리하지 못했습니다."));
   window.dispatchEvent(new Event('shopping-changed'));
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }

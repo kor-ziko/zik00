@@ -1,4 +1,5 @@
+import {getUiLocale,translateText} from '../i18n/text';
 const labels:Record<string,[string,string]>={
  NO_WAYBILL:['伝票番号未登録','송장 미등록'],NOT_CONFIGURED:['配送照会は準備中','배송 조회 준비 중'],UNSUPPORTED_CARRIER:['配送会社の照会に未対応','해당 택배사 조회 미지원'],INVALID_WAYBILL:['伝票番号を確認してください','송장번호 확인 필요'],UNAVAILABLE:['照会を利用できません','조회 일시 중단'],UNKNOWN:['配送状況を確認中','배송 상태 확인 중'],INFORMATION_RECEIVED:['配送情報登録','배송 정보 등록'],AT_PICKUP:['集荷待ち','집하 대기'],IN_TRANSIT:['配送中','배송 중'],OUT_FOR_DELIVERY:['配達中','배달 중'],DELIVERED:['配達完了','배송 완료'],EXCEPTION:['配送会社による確認中','택배사 확인 중'],RETURN_TO_SENDER:['返送中','반송 중']};
-export function trackingStatus(status:string,korean:boolean){return labels[status]?.[korean?1:0]||(korean?'배송 상태 확인 중':'配送状況を確認中');}
-export function trackingTime(value:string,korean:boolean){const date=new Date(value);return Number.isNaN(date.getTime())?(korean?'시간 미확인':'時刻未確認'):date.toLocaleString(korean?'ko-KR':'ja-JP');}
+export function trackingStatus(status:string,korean:boolean){return translateText(labels[status]?.[korean?1:0]||(korean?'배송 상태 확인 중':'配送状況を確認中'),korean?'ko':getUiLocale()==='en'?'en':'ja');}
+export function trackingTime(value:string,korean:boolean){const date=new Date(value);return Number.isNaN(date.getTime())?translateText(korean?'시간 미확인':'時刻未確認',korean?'ko':getUiLocale()==='en'?'en':'ja'):date.toLocaleString(korean?'ko-KR':getUiLocale()==='en'?'en-US':'ja-JP');}

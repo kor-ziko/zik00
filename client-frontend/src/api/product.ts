@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 import type { Product } from '../data';
 import { getCsrfToken } from './auth';
 
@@ -60,7 +61,7 @@ export function getOperatingExchangeRate() {
   if (!operatingRateRequest) {
     operatingRateRequest = fetch('/api/products/pricing/rate', { headers: { Accept: 'application/json' } })
       .then((response) => {
-        if (!response.ok) throw new Error('운영환율을 불러오지 못했습니다.');
+        if (!response.ok) throw new Error(uiText("운영환율을 불러오지 못했습니다."));
         return response.json() as Promise<OperatingExchangeRate>;
       })
       .then((result) => {
@@ -76,7 +77,7 @@ export async function getDisplayExchangeRates(targetCurrency: string) {
   const response = await fetch(`/api/products/pricing/display-rates?target=${encodeURIComponent(targetCurrency)}`, {
     headers: { Accept: 'application/json' },
   });
-  if (!response.ok) throw new Error('표시 환율을 불러오지 못했습니다.');
+  if (!response.ok) throw new Error(uiText("표시 환율을 불러오지 못했습니다."));
   return response.json() as Promise<DisplayExchangeRates>;
 }
 
@@ -87,7 +88,7 @@ export async function getProductDetail(productId: string, signal?: AbortSignal) 
   });
   if (response.status === 404) return null;
   if (!response.ok) {
-    throw new Error('상품 정보를 불러오지 못했습니다.');
+    throw new Error(uiText("상품 정보를 불러오지 못했습니다."));
   }
   return response.json() as Promise<Product>;
 }
@@ -106,7 +107,7 @@ export async function getDeliveryEstimate(input: {
     headers: { Accept: 'application/json' },
     signal,
   });
-  if (!response.ok) throw new Error('예상 배송일을 계산하지 못했습니다.');
+  if (!response.ok) throw new Error(uiText("예상 배송일을 계산하지 못했습니다."));
   return response.json() as Promise<DeliveryEstimate>;
 }
 
@@ -131,6 +132,6 @@ export async function getLandedPriceEstimate(input: {
     body: JSON.stringify(input),
     signal,
   });
-  if (!response.ok) throw new Error('예상 결제 금액을 계산하지 못했습니다.');
+  if (!response.ok) throw new Error(uiText("예상 결제 금액을 계산하지 못했습니다."));
   return response.json() as Promise<LandedPriceEstimate>;
 }

@@ -137,6 +137,13 @@ class DiscoveryHttpIntegrationTest {
   var user=new com.zik00.shop.domain.User("HTTP 테스트",java.time.LocalDate.of(1990,1,1),"M","HTTP 테스트","03-0000-0000","http-"+UUID.randomUUID(),0,0,"090-0000-0000","http-test@example.test",0,java.time.LocalDate.now(),"일반회원",false);
   users.saveAndFlush(user);return jwt.issue(user.getAccessId()).accessToken();
  }
+ @Test void authenticatedCustomerCannotUseAdminApisEvenWithValidCsrf()throws Exception{
+  String token=testMember();
+  mvc.perform(get("/api/cart").header("Origin",ORIGIN).header("Authorization","Bearer "+token)).andExpect(status().isOk());
+  for(String path:List.of("/api/admin/agency-management/order-products","/api/admin/settings-management/integrations","/api/admin/settings-management/country-services/JP"))
+   mvc.perform(get(path).header("Origin",ORIGIN).header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
+  mvc.perform(postWithCsrf("/api/admin/settings-management/country-services/tax-estimate",Map.of()).header("Authorization","Bearer "+token)).andExpect(status().isForbidden());
+ }
  @Test void authenticatedMemberCanSaveReplayDeleteHistoryAndUseWishlistAndCart()throws Exception{
   String token=testMember();
   mvc.perform(get("/api/discovery/search").header("Origin",ORIGIN).header("Authorization","Bearer "+token).param("q","화이트 가방")).andExpect(status().isOk());

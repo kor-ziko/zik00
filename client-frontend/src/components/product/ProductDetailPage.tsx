@@ -1,3 +1,4 @@
+import {uiText,uiFormat} from "../../i18n/text";
 import Check from 'lucide-react/dist/esm/icons/check.js';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down.js';
 import ChevronLeft from 'lucide-react/dist/esm/icons/chevron-left.js';
@@ -96,15 +97,15 @@ function ProductGallery({ product }: { product: Product }) {
   const galleryImages = product.images?.length ? product.images : [product.image];
 
   return (
-    <section className="detail-gallery" aria-label="상품 이미지">
-      <div className="detail-thumbnails" role="tablist" aria-label="상품 이미지 선택">
+    <section className="detail-gallery" aria-label={uiText("상품 이미지")}>
+      <div className="detail-thumbnails" role="tablist" aria-label={uiText("상품 이미지 선택")}>
         {galleryImages.map((image, index) => (
           <button
             key={image}
             type="button"
             className={selected === index ? 'active' : ''}
             onClick={() => setSelected(index)}
-            aria-label={`${index + 1}번 상품 이미지 보기`}
+            aria-label={uiFormat("{0}번 상품 이미지 보기",index + 1)}
             aria-selected={selected === index}
             role="tab"
           >
@@ -113,7 +114,7 @@ function ProductGallery({ product }: { product: Product }) {
         ))}
       </div>
       <div className="detail-main-image">
-        <img src={galleryImages[selected]} alt={`${product.name} 이미지 ${selected + 1}`} />
+        <img src={galleryImages[selected]} alt={uiFormat("{0} 이미지 {1}",product.name,selected + 1)} />
         {galleryImages.length > 1 && (
           <>
             <button
@@ -121,7 +122,7 @@ function ProductGallery({ product }: { product: Product }) {
               type="button"
               onClick={() => setSelected((index) => Math.max(0, index - 1))}
               disabled={selected === 0}
-              aria-label="이전 상품 이미지"
+              aria-label={uiText("이전 상품 이미지")}
             >
               <ChevronLeft size={28} />
             </button>
@@ -130,13 +131,13 @@ function ProductGallery({ product }: { product: Product }) {
               type="button"
               onClick={() => setSelected((index) => Math.min(galleryImages.length - 1, index + 1))}
               disabled={selected === galleryImages.length - 1}
-              aria-label="다음 상품 이미지"
+              aria-label={uiText("다음 상품 이미지")}
             >
               <ChevronRight size={28} />
             </button>
           </>
         )}
-        <span aria-live="polite">{selected + 1} / {galleryImages.length}</span>
+        <span aria-live="polite">{selected + 1} / {uiText(galleryImages.length)}</span>
       </div>
     </section>
   );
@@ -317,7 +318,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
     return (
       <div className="app-shell">
         <SiteHeader />
-        <main className="auth-loading" role="status" aria-live="polite">상품 정보를 불러오는 중입니다.</main>
+        <main className="auth-loading" role="status" aria-live="polite">{uiText("상품 정보를 불러오는 중입니다.")}</main>
         <SiteFooter />
       </div>
     );
@@ -329,9 +330,9 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
         <SiteHeader />
         <main className="detail-not-found">
           <span>404</span>
-          <h1>상품을 찾을 수 없습니다.</h1>
-          <p>판매가 종료되었거나 주소가 변경된 상품입니다.</p>
-          <a href="/">홈으로 돌아가기</a>
+          <h1>{uiText("상품을 찾을 수 없습니다.")}</h1>
+          <p>{uiText("판매가 종료되었거나 주소가 변경된 상품입니다.")}</p>
+          <a href="/">{uiText("홈으로 돌아가기")}</a>
         </main>
         <SiteFooter />
       </div>
@@ -356,28 +357,28 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
     wishlistOperation.current += 1;
     setSavingWishlist(true);
     setLiked(shouldLike);
-    setNotice(shouldLike ? '찜 목록에 저장하는 중입니다.' : '찜 목록에서 삭제하는 중입니다.');
+    setNotice(shouldLike ? uiText("찜 목록에 저장하는 중입니다.") : uiText("찜 목록에서 삭제하는 중입니다."));
     try {
       if (!shouldLike) await removeWishlist(String(product.id));
       else await addWishlist(productSnapshot);
-      setNotice(shouldLike ? '찜 목록에 저장했습니다.' : '찜 목록에서 삭제했습니다.');
+      setNotice(shouldLike ? uiText("찜 목록에 저장했습니다.") : uiText("찜 목록에서 삭제했습니다."));
     } catch (reason) {
       setLiked(!shouldLike);
       if (reason instanceof ShoppingAuthRequiredError) requireLogin();
-      else setNotice(reason instanceof Error ? reason.message : '찜 상태를 변경하지 못했습니다.');
+      else setNotice(reason instanceof Error ? reason.message : uiText("찜 상태를 변경하지 못했습니다."));
     } finally {
       setSavingWishlist(false);
     }
   };
 
   const handlePurchaseAction = async (kind: 'cart' | 'buy') => {
-    if (product?.currency !== 'KRW') { setNotice('한국 상품만 구매 신청할 수 있습니다. / 韓国の商品だけ購入を申請できます。'); return; }
+    if (product?.currency !== 'KRW') { setNotice(uiText("한국 상품만 구매 신청할 수 있습니다. / 韓国の商品だけ購入を申請できます。")); return; }
     if (!allOptionsSelected) {
-      setNotice('모든 상품 옵션을 선택해 주세요.');
+      setNotice(uiText("모든 상품 옵션을 선택해 주세요."));
       return;
     }
     if (variantUnavailable) {
-      setNotice('선택한 옵션 조합은 현재 구매할 수 없습니다.');
+      setNotice(uiText("선택한 옵션 조합은 현재 구매할 수 없습니다."));
       return;
     }
     setAddingCart(true);
@@ -387,10 +388,10 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
         window.location.assign(`/checkout?items=${cartItem.id}`);
         return;
       }
-      setNotice('장바구니에 상품을 담았습니다.');
+      setNotice(uiText("장바구니에 상품을 담았습니다."));
     } catch (reason) {
       if (reason instanceof ShoppingAuthRequiredError) requireLogin();
-      else setNotice(reason instanceof Error ? reason.message : '장바구니에 담지 못했습니다.');
+      else setNotice(reason instanceof Error ? reason.message : uiText("장바구니에 담지 못했습니다."));
     } finally {
       setAddingCart(false);
     }
@@ -400,9 +401,9 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
     <div className="app-shell">
       <SiteHeader />
       <main className="product-detail-main">
-        <nav className="detail-breadcrumb header-inner" aria-label="현재 위치">
-          <a href="/">홈</a><ChevronRight size={13} />
-          <a href="/">{product.category.split(' > ')[0]}</a><ChevronRight size={13} />
+        <nav className="detail-breadcrumb header-inner" aria-label={uiText("현재 위치")}>
+          <a href="/">{uiText("홈")}</a><ChevronRight size={13} />
+          <a href="/">{uiText(product.category.split(' > ')[0])}</a><ChevronRight size={13} />
           <span>{product.category.split(' > ').at(-1)}</span>
         </nav>
 
@@ -418,13 +419,13 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  {detail.maker}<ChevronRight size={14} />
+                  {uiText(detail.maker)}<ChevronRight size={14} />
                 </a>
                 <h1 id="product-title">{product.name}</h1>
-                <p>{detail.subtitle}</p>
+                <p>{uiText(detail.subtitle)}</p>
               </div>
               <div className="product-heading-actions">
-                <button type="button" onClick={() => void toggleWishlist()} disabled={savingWishlist} className={liked ? 'liked' : ''} aria-label={savingWishlist ? '찜 처리 중' : liked ? '찜 삭제' : '찜하기'} aria-pressed={liked} aria-busy={savingWishlist} title={savingWishlist ? '처리 중' : liked ? '찜 삭제' : '찜하기'}>
+                <button type="button" onClick={() => void toggleWishlist()} disabled={savingWishlist} className={liked ? 'liked' : ''} aria-label={savingWishlist ? uiText("찜 처리 중") : liked ? uiText("찜 삭제") : uiText("찜하기")} aria-pressed={liked} aria-busy={savingWishlist} title={savingWishlist ? uiText("처리 중") : liked ? uiText("찜 삭제") : uiText("찜하기")}>
                   <Bookmark size={21} fill={liked ? 'currentColor' : 'none'} />
                 </button>
               </div>
@@ -433,26 +434,26 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
             <div className="detail-price">
               {displayedOriginalPrice !== null && <p><del>{displayPrice(displayedOriginalPrice, 'JPY')}</del></p>}
               <div>
-                {discount > 0 && <strong>{discount}%</strong>}
-                <b>{sourceCurrency === 'KRW' && !priceEstimate ? '환율 계산 중' : displayPrice(displayedUnitPrice, displayedCurrency)}</b>
+                {discount > 0 && <strong>{uiText(discount)}%</strong>}
+                <b>{sourceCurrency === 'KRW' && !priceEstimate ? uiText("환율 계산 중") : displayPrice(displayedUnitPrice, displayedCurrency)}</b>
                 {sourceCurrency === 'KRW' && <small className="detail-source-price">({formatSourcePrice(effectivePrice, 'KRW')})</small>}
               </div>
             </div>
 
             <div className="purchase-shipping">
               <div className="shipping-estimate">
-                <span className="shipping-title"><Truck size={21} /><strong>배송</strong></span>
-                <span className="shipping-range"><small>약</small><b>{deliveryEstimate ? `${deliveryEstimate.minimumDays}일 ~ ${deliveryEstimate.maximumDays}일` : '계산 중'}</b><small>예상</small></span>
+                <span className="shipping-title"><Truck size={21} /><strong>{uiText("배송")}</strong></span>
+                <span className="shipping-range"><small>{uiText("약")}</small><b>{deliveryEstimate ? uiFormat("{0}일 ~ {1}일",deliveryEstimate.minimumDays,deliveryEstimate.maximumDays) : uiText("계산 중")}</b><small>{uiText("예상")}</small></span>
               </div>
               <div className="shipping-breakdown">
-                <strong>배송안내</strong>
-                <ol className="shipping-flow" aria-label="배송 진행 단계">
+                <strong>{uiText("배송안내")}</strong>
+                <ol className="shipping-flow" aria-label={uiText("배송 진행 단계")}>
                   {(deliveryEstimate?.stages ?? [
-                    { code: 'SELLER_TO_KOREA', label: '판매처 → 한국 물류센터', minimumDays: 2, maximumDays: 4 },
-                    { code: 'KOREA_TO_JAPAN', label: '한국 물류센터 → 일본 물류센터', minimumDays: 3, maximumDays: 6 },
-                    { code: 'JAPAN_TO_CUSTOMER', label: '일본 물류센터 → 고객', minimumDays: 1, maximumDays: 3 },
+                    { code: 'SELLER_TO_KOREA', label: uiText("판매처 → 한국 물류센터"), minimumDays: 2, maximumDays: 4 },
+                    { code: 'KOREA_TO_JAPAN', label: uiText("한국 물류센터 → 일본 물류센터"), minimumDays: 3, maximumDays: 6 },
+                    { code: 'JAPAN_TO_CUSTOMER', label: uiText("일본 물류센터 → 고객"), minimumDays: 1, maximumDays: 3 },
                   ]).map((stage) => (
-                    <li key={stage.code}><i aria-hidden="true" /><span>{stage.label}</span><b>{stage.minimumDays}~{stage.maximumDays}일</b></li>
+                    <li key={stage.code}><i aria-hidden="true" /><span>{uiText(stage.label)}</span><b>{uiText(stage.minimumDays)}~{uiText(stage.maximumDays)}{uiText("일")}</b></li>
                   ))}
                 </ol>
                 <small className="shipping-basis">{deliveryEstimate?.basis ?? '상품별 예상 배송 일정을 계산하고 있습니다.'}</small>
@@ -462,7 +463,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
             {productOptions.length > 0 ? (
               productOptions.map((option) => (
                 <label className="option-field" key={option.optionType}>
-                  <span>{option.optionType} <b>*</b></span>
+                  <span>{uiText(option.optionType)} <b>*</b></span>
                   <div>
                     <select
                       value={selectedOptions[option.optionType] ?? ''}
@@ -471,7 +472,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                         setNotice('');
                       }}
                     >
-                      <option value="">{option.optionType}을 선택해 주세요</option>
+                      <option value="">{uiText(option.optionType)}{uiText("을 선택해 주세요")}</option>
                       {option.values.map((value) => {
                         const candidate = { ...selectedOptions, [option.optionType]: value };
                         const unavailable = hasVariantCatalog && !product?.variants?.some((variant) => (
@@ -480,7 +481,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                             ([optionType, selectedValue]) => !selectedValue || variant.attributes[optionType] === selectedValue,
                           )
                         ));
-                        return <option key={value} value={value} disabled={unavailable}>{value}{unavailable ? ' (품절)' : ''}</option>;
+                        return <option key={value} value={value} disabled={unavailable}>{uiText(value)}{unavailable ? uiText(" (품절)") : ''}</option>;
                       })}
                     </select>
                     <ChevronDown size={17} />
@@ -488,7 +489,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                 </label>
               ))
             ) : (
-              <div className="single-product-option"><Check size={16} /><span><strong>단일 상품</strong><small>수집 데이터에 별도 옵션 정보가 없습니다.</small></span></div>
+              <div className="single-product-option"><Check size={16} /><span><strong>{uiText("단일 상품")}</strong><small>{uiText("수집 데이터에 별도 옵션 정보가 없습니다.")}</small></span></div>
             )}
 
             {(allOptionsSelected || productOptions.length === 0) && (
@@ -500,69 +501,69 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                       {product.name}
                     </span>
                   </span>
-                  <small>{productOptions.length > 0 ? Object.values(selectedOptions).join(' / ') : '단일 상품'}</small>
+                  <small>{productOptions.length > 0 ? Object.values(selectedOptions).join(' / ') : uiText("단일 상품")}</small>
                 </span>
-                <div className="quantity-control" aria-label="수량 선택">
-                  <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label="수량 줄이기"><Minus size={14} /></button>
-                  <span>{quantity}</span>
-                  <button type="button" onClick={() => setQuantity((value) => Math.min(10, value + 1))} aria-label="수량 늘리기"><Plus size={14} /></button>
+                <div className="quantity-control" aria-label={uiText("수량 선택")}>
+                  <button type="button" onClick={() => setQuantity((value) => Math.max(1, value - 1))} aria-label={uiText("수량 줄이기")}><Minus size={14} /></button>
+                  <span>{uiText(quantity)}</span>
+                  <button type="button" onClick={() => setQuantity((value) => Math.min(10, value + 1))} aria-label={uiText("수량 늘리기")}><Plus size={14} /></button>
                 </div>
                 <b>{displayPrice(displayedProductSubtotal, displayedCurrency)}</b>
               </div>
             )}
 
             {variantUnavailable && (
-              <p className="purchase-notice" role="alert">선택한 옵션 조합은 현재 품절이거나 판매되지 않습니다.</p>
+              <p className="purchase-notice" role="alert">{uiText("선택한 옵션 조합은 현재 품절이거나 판매되지 않습니다.")}</p>
             )}
 
             <div className="purchase-total">
               <dl className="purchase-price-breakdown">
                 <div>
-                  <dt>한국 상품 가격</dt>
+                  <dt>{uiText("한국 상품 가격")}</dt>
                   <dd>{formatSourcePrice(productSubtotal, sourceCurrency)}</dd>
                 </div>
                 {priceEstimate && sourceCurrency === 'KRW' && <div>
-                  <dt><i aria-hidden="true">↳</i> 운영환율 환산 상품가</dt>
+                  <dt><i aria-hidden="true">↳</i> {uiText(" 운영환율 환산 상품가")}</dt>
                   <dd>{displayPrice(priceEstimate.convertedProductPrice, 'JPY')}</dd>
                 </div>}
                 <div>
-                  <dt><i aria-hidden="true">+</i> 국내 배송비</dt>
+                  <dt><i aria-hidden="true">+</i> {uiText(" 국내 배송비")}</dt>
                   <dd>{priceEstimate ? displayPrice(priceEstimate.convertedLocalDistributionFee, 'JPY') : displayPrice(localDistributionFee, sourceCurrency)}</dd>
                 </div>
                 {priceEstimate && <div>
-                  <dt><i aria-hidden="true">+</i> 구매대행 수수료</dt>
+                  <dt><i aria-hidden="true">+</i> {uiText(" 구매대행 수수료")}</dt>
                   <dd>{displayPrice(priceEstimate.agencyFee, 'JPY')}</dd>
                 </div>}
                 <div>
-                  <dt><i aria-hidden="true">+</i> 예상 국제배송비</dt>
+                  <dt><i aria-hidden="true">+</i> {uiText(" 예상 국제배송비")}</dt>
                   <dd className="is-unconfirmed">{priceEstimate
-                    ? `${displayPrice(priceEstimate.estimatedInternationalShippingFee, 'JPY')} 결제 반영 (${displayPrice(priceEstimate.estimatedInternationalShippingMin, 'JPY')}~${displayPrice(priceEstimate.estimatedInternationalShippingMax, 'JPY')})`
-                    : '계산 중'}</dd>
+                    ? uiFormat("{0} 결제 반영 ({1}~{2})",displayPrice(priceEstimate.estimatedInternationalShippingFee, 'JPY'),displayPrice(priceEstimate.estimatedInternationalShippingMin, 'JPY'),displayPrice(priceEstimate.estimatedInternationalShippingMax, 'JPY'))
+                    : uiText("계산 중")}</dd>
                 </div>
               </dl>
-              <small className="price-source-note">{product.domesticShippingFeeEstimated || product.domesticShippingFee === undefined ? '국내 배송비: 원본 페이지에서 확인하지 못해 기본 예상값 적용' : '국내 배송비: 원본 상품 페이지 정보 반영'}</small>
+              <small className="price-source-note">{product.domesticShippingFeeEstimated || product.domesticShippingFee === undefined ? uiText("국내 배송비: 원본 페이지에서 확인하지 못해 기본 예상값 적용") : uiText("국내 배송비: 원본 상품 페이지 정보 반영")}</small>
               <div className="purchase-total-heading">
-                <span>지금 결제 예정</span>
+                <span>{uiText("지금 결제 예정")}</span>
                 <strong>{displayPrice(priceEstimate?.payableNow ?? productSubtotal, priceEstimate ? 'JPY' : sourceCurrency)}</strong>
               </div>
               {priceEstimate && <div className="customs-estimate">
-                <div className="customs-estimate-heading"><strong>배송비 안내</strong><span>예상액</span></div>
-                {priceEstimate.estimatedTotalCostMin !== null && priceEstimate.estimatedTotalCostMax !== null && <p><span>배송비 포함 총 예상 비용</span><strong>{displayPrice(priceEstimate.estimatedTotalCostMin, 'JPY')} ~ {displayPrice(priceEstimate.estimatedTotalCostMax, 'JPY')}</strong></p>}
-                <small>{priceEstimate.weightEstimated ? '최대치 적용 중량' : '상품+포장 적용 중량'} {(priceEstimate.estimatedWeightMaxGrams / 1000).toFixed(1)}kg · 상품 {priceEstimate.productWeightGrams ? `${(priceEstimate.productWeightGrams / 1000).toFixed(2)}kg` : '품목 최대치'} + 포장 {(priceEstimate.packagingWeightGrams / 1000).toFixed(1)}kg</small>
-                <small>{priceEstimate.shippingEstimationBasis}</small>
-                {priceEstimate.notices.map((item) => <small key={item}>{item}</small>)}
+                <div className="customs-estimate-heading"><strong>{uiText("배송비 안내")}</strong><span>{uiText("예상액")}</span></div>
+                {priceEstimate.estimatedTotalCostMin !== null && priceEstimate.estimatedTotalCostMax !== null && <p><span>{uiText("배송비 포함 총 예상 비용")}</span><strong>{displayPrice(priceEstimate.estimatedTotalCostMin, 'JPY')} ~ {displayPrice(priceEstimate.estimatedTotalCostMax, 'JPY')}</strong></p>}
+                <small>{priceEstimate.weightEstimated ? uiText("최대치 적용 중량") : uiText("상품+포장 적용 중량")} {(priceEstimate.estimatedWeightMaxGrams / 1000).toFixed(1)}{uiText("kg · 상품 ")}{priceEstimate.productWeightGrams ? `${(priceEstimate.productWeightGrams / 1000).toFixed(2)}kg` : uiText("품목 최대치")} {uiText(" + 포장 ")}{(priceEstimate.packagingWeightGrams / 1000).toFixed(1)}kg</small>
+                <small>{uiText(priceEstimate.shippingEstimationBasis)}</small>
+                {priceEstimate.notices.map((item) => <small key={item}>{uiText(item)}</small>)}
               </div>}
             </div>
-            {notice && <p className="purchase-notice" role="status">{notice}</p>}
+            {notice && <p className="purchase-notice" role="status">{uiText(notice)}</p>}
             <div className="purchase-actions">
-              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('cart')}><ShoppingBag size={20} />{addingCart ? '담는 중' : '장바구니'}</button>
-              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('buy')}>{addingCart ? '처리 중' : '바로 구매'}</button>
+              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('cart')}><ShoppingBag size={20} />{addingCart ? uiText("담는 중") : uiText("장바구니")}</button>
+              <button type="button" disabled={product?.currency !== 'KRW' || variantUnavailable || addingCart} onClick={() => handlePurchaseAction('buy')}>{addingCart ? uiText("처리 중") : uiText("바로 구매")}</button>
             </div>
           </section>
         </div>
 
-        <nav className="detail-tabs" aria-label="상품 상세 메뉴">
-          <div className="header-inner" role="tablist" aria-label="상품 상세 정보">
+        <nav className="detail-tabs" aria-label={uiText("상품 상세 메뉴")}>
+          <div className="header-inner" role="tablist" aria-label={uiText("상품 상세 정보")}>
             <button
               id="detail-tab-details"
               type="button"
@@ -572,8 +573,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
               className={activeTab === 'details' ? 'active' : ''}
               onClick={() => setActiveTab('details')}
             >
-              상품상세
-            </button>
+              {uiText(" 상품상세 ")}</button>
             <button
               id="detail-tab-shipping"
               type="button"
@@ -583,8 +583,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
               className={activeTab === 'shipping' ? 'active' : ''}
               onClick={() => setActiveTab('shipping')}
             >
-              배송·교환·반품 안내
-            </button>
+              {uiText(" 배송·교환·반품 안내 ")}</button>
           </div>
         </nav>
 
@@ -601,14 +600,14 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
               <section className="detail-section product-story">
                 <h2>{product.name}</h2>
                 <p>{product.description || detail.subtitle}</p>
-                <div className="story-image"><img src={product.images?.[1] || product.image} alt={`${product.name} 상세 이미지`} /></div>
+                <div className="story-image"><img src={product.images?.[1] || product.image} alt={uiFormat("{0} 상세 이미지",product.name)} /></div>
               </section>
               <section className="detail-section info-section">
-                <div className="detail-section-heading"><h2>상품정보</h2><p>구매 전 상품 정보를 확인해 주세요.</p></div>
+                <div className="detail-section-heading"><h2>{uiText("상품정보")}</h2><p>{uiText("구매 전 상품 정보를 확인해 주세요.")}</p></div>
                 <dl className="product-spec-table">
-                  <div><dt>상품명 / 모델명</dt><dd>{displayProductInfo(detail.model)}</dd><dt>브랜드</dt><dd>{displayProductInfo(detail.maker)}</dd></div>
-                  <div><dt>제조국</dt><dd>{displayProductInfo(detail.origin)}</dd><dt>소재 / 주요 성분</dt><dd>{displayProductInfo(detail.material)}</dd></div>
-                  <div><dt>품질보증기준</dt><dd>관련 법 및 소비자분쟁해결 기준에 따름</dd><dt>판매자</dt><dd>ZIK:00</dd></div>
+                  <div><dt>{uiText("상품명 / 모델명")}</dt><dd>{displayProductInfo(detail.model)}</dd><dt>{uiText("브랜드")}</dt><dd>{displayProductInfo(detail.maker)}</dd></div>
+                  <div><dt>{uiText("제조국")}</dt><dd>{displayProductInfo(detail.origin)}</dd><dt>{uiText("소재 / 주요 성분")}</dt><dd>{displayProductInfo(detail.material)}</dd></div>
+                  <div><dt>{uiText("품질보증기준")}</dt><dd>{uiText("관련 법 및 소비자분쟁해결 기준에 따름")}</dd><dt>{uiText("판매자")}</dt><dd>ZIK:00</dd></div>
                 </dl>
                 {product.sourceUrl && (
                   <a
@@ -617,7 +616,7 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    판매처 원본 페이지 보기 <ExternalLink size={17} />
+                    {uiText(" 판매처 원본 페이지 보기 ")}<ExternalLink size={17} />
                   </a>
                 )}
               </section>
@@ -626,10 +625,10 @@ function ProductDetailPage({ productId }: ProductDetailPageProps) {
 
           {activeTab === 'shipping' && (
             <section className="detail-section shipping-section">
-              <div className="detail-section-heading"><h2>배송·교환·반품 안내</h2></div>
+              <div className="detail-section-heading"><h2>{uiText("배송·교환·반품 안내")}</h2></div>
               <div className="policy-grid">
-                <article><Truck size={22} /><div><h3>배송 안내</h3><p>결제 완료 후 1–2영업일 내 출고되며, 일본 현지까지 평균 5–8일이 소요됩니다. 통관 및 현지 사정에 따라 지연될 수 있습니다.</p></div></article>
-                <article><RotateCcw size={22} /><div><h3>교환·반품 안내</h3><p>상품 수령 후 7일 이내 신청할 수 있습니다. 단순 변심은 왕복 배송비가 발생하며, 사용 또는 훼손된 상품은 반품이 제한됩니다.</p></div></article>
+                <article><Truck size={22} /><div><h3>{uiText("배송 안내")}</h3><p>{uiText("결제 완료 후 1–2영업일 내 출고되며, 일본 현지까지 평균 5–8일이 소요됩니다. 통관 및 현지 사정에 따라 지연될 수 있습니다.")}</p></div></article>
+                <article><RotateCcw size={22} /><div><h3>{uiText("교환·반품 안내")}</h3><p>{uiText("상품 수령 후 7일 이내 신청할 수 있습니다. 단순 변심은 왕복 배송비가 발생하며, 사용 또는 훼손된 상품은 반품이 제한됩니다.")}</p></div></article>
               </div>
             </section>
           )}

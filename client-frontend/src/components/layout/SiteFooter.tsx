@@ -1,3 +1,4 @@
+import {uiText} from "../../i18n/text";
 import HelpCircle from 'lucide-react/dist/esm/icons/circle-help.js';
 import { House, Heart, ShoppingBag, UserRound } from 'lucide-react';
 import { useAuthMemory } from '../../auth/AuthMemory';
@@ -14,27 +15,27 @@ function SiteFooter() {
 
   return (
     <footer className="site-footer">
-      <nav className="kf-legacy-bottom" aria-label={locale==='ko'?'주요 메뉴':'メインメニュー'}>
-        <a href="/"><House/><span>{locale==='ko'?'홈':'ホーム'}</span></a>
-        <a href="/wishlist"><Heart/><span>{locale==='ko'?'찜':'お気に入り'}</span></a>
-        <a href="/orders"><ShoppingBag/><span>{locale==='ko'?'주문':'注文'}</span></a>
-        <a href="/mypage"><UserRound/><span>{locale==='ko'?'마이페이지':'マイページ'}</span></a>
+      <nav className="kf-legacy-bottom" aria-label={locale==='ko'?uiText("주요 메뉴"):uiText("メインメニュー")}>
+        <a href="/"><House/><span>{locale==='ko'?uiText("홈"):uiText("ホーム")}</span></a>
+        <a href="/wishlist"><Heart/><span>{locale==='ko'?uiText("찜"):uiText("お気に入り")}</span></a>
+        <a href="/orders"><ShoppingBag/><span>{locale==='ko'?uiText("주문"):uiText("注文")}</span></a>
+        <a href="/mypage"><UserRound/><span>{locale==='ko'?uiText("마이페이지"):uiText("マイページ")}</span></a>
       </nav>
       <div className="header-inner footer-links">
-        <a href="/service-intro">{copy.footer.about}</a>
-        <a href="#terms">{copy.footer.terms}</a>
-        <a href="#privacy"><strong>{copy.footer.privacy}</strong></a>
+        <a href="/service-intro">{uiText(copy.footer.about)}</a>
+        <a href="#terms">{uiText(copy.footer.terms)}</a>
+        <a href="#privacy"><strong>{uiText(copy.footer.privacy)}</strong></a>
       </div>
       <div className="header-inner footer-main">
         <div className="footer-brand"><Brand /></div>
         <div>
-          <p>{managed?.title || copy.footer.intro}</p>
-          <p className="company-info">{managed?.subtitle || copy.footer.company}</p>
-          <p className="copyright">{managed?.content || copy.footer.copyright}</p>
+          <p>{uiText(managed?.title || copy.footer.intro)}</p>
+          <p className="company-info">{uiText(managed?.subtitle || copy.footer.company)}</p>
+          <p className="copyright">{uiText(managed?.content || copy.footer.copyright)}</p>
         </div>
         <a className="support-call" href={supportHref}>
           <HelpCircle size={16} aria-hidden="true" />
-          {copy.header.support}
+          {uiText(copy.header.support)}
         </a>
       </div>
     </footer>

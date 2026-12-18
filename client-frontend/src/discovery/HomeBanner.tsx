@@ -1,3 +1,4 @@
+import {uiText} from "../i18n/text";
 import { useEffect, useState, type ReactNode } from 'react';
 import { useHomepageContent } from '../homepage/HomepageContentContext';
 import { managedHref } from '../homepage/managedLink';
@@ -24,19 +25,19 @@ export default function HomeBanner({korean, fallback}: {korean: boolean; fallbac
   const href = managedHref(banner.linkUrl, '');
   const safeLink = /^https?:\/\//i.test(href) || /^\/(?![\/\\])/.test(href) || href.startsWith('#');
 
-  return <section className="kf-hero kf-managed-hero" aria-label={korean ? '메인 배너' : 'メインバナー'}>
+  return <section className="kf-hero kf-managed-hero" aria-label={korean ? uiText("메인 배너") : uiText("メインバナー")}>
     {banner.imageUrl && <img src={banner.imageUrl} alt="" />}
     <div>
-      {banner.subtitle && <span>{banner.subtitle}</span>}
+      {banner.subtitle && <span>{uiText(banner.subtitle)}</span>}
       <h1>{banner.title.replace(/\\n/g, '\n')}</h1>
       {banner.content && <p>{banner.content.replace(/\\n/g, '\n')}</p>}
-      {safeLink && <a className="kf-banner-link" href={href}>{banner.linkLabel || (korean ? '자세히 보기' : '詳しく見る')}</a>}
+      {safeLink && <a className="kf-banner-link" href={href}>{banner.linkLabel || (korean ? uiText("자세히 보기") : uiText("詳しく見る"))}</a>}
     </div>
     {count > 1 && <footer className="kf-banner-controls">
-      <button type="button" onClick={() => setIndex((active + count - 1) % count)} aria-label={korean ? '이전 배너' : '前のバナー'}>‹</button>
-      <span>{active + 1} / {count}</span>
-      <button type="button" onClick={() => setIndex((active + 1) % count)} aria-label={korean ? '다음 배너' : '次のバナー'}>›</button>
-      <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? (korean ? '자동 회전 재개' : '自動再生') : (korean ? '자동 회전 정지' : '自動再生を停止')}>{paused ? '▶' : 'Ⅱ'}</button>
+      <button type="button" onClick={() => setIndex((active + count - 1) % count)} aria-label={korean ? uiText("이전 배너") : uiText("前のバナー")}>‹</button>
+      <span>{active + 1} / {uiText(count)}</span>
+      <button type="button" onClick={() => setIndex((active + 1) % count)} aria-label={korean ? uiText("다음 배너") : uiText("次のバナー")}>›</button>
+      <button type="button" onClick={() => setPaused(!paused)} aria-label={paused ? (korean ? uiText("자동 회전 재개") : uiText("自動再生")) : (korean ? uiText("자동 회전 정지") : uiText("自動再生を停止"))}>{paused ? '▶' : 'Ⅱ'}</button>
     </footer>}
   </section>;
 }

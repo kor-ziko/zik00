@@ -1,3 +1,4 @@
+import {uiText} from "../../i18n/text";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left.js';
 import Check from 'lucide-react/dist/esm/icons/check.js';
@@ -36,20 +37,20 @@ const initialForm: RegistrationDetailPayload = {
 
 const detailCopies = {
   ko: {
-    step: '회원가입 3 / 4', title: '회원정보를 완성해주세요.', intro: '첫 로그인에 한 번만 입력합니다. 입력한 주소는 기본 배송지로 저장됩니다.',
-    country: '국가/지역', countryHelp: '선택한 국가의 언어와 통화로 화면이 표시됩니다. 배송지는 현재 일본 주소를 기준으로 합니다.',
+    step: '회원가입 3 / 4', title: uiText("회원정보를 완성해주세요."), intro: '첫 로그인에 한 번만 입력합니다. 입력한 주소는 기본 배송지로 저장됩니다.',
+    country: '국가/지역', countryHelp: '국가와 언어는 별도로 선택합니다. 배송지는 일본, 결제는 기존 일본 기준으로 유지됩니다.',
     basic: '기본 정보', basicHelp: '수령인 확인에 필요한 정보를 입력해주세요.', nameKanji: '이름(한자)', nameKana: '이름(카타카나)', birth: '생년월일', gender: '성별', genders: ['남자', '여자', '기타'], nickname: '닉네임', telephone: '일반전화', mobile: '휴대전화', referrer: '추천인 아이디', referrerPlaceholder: '추천인이 있다면 입력해주세요.',
     address: '기본 배송지', addressHelp: '일본 내 상품을 받을 주소를 등록해주세요.', postal: '우편번호', lookup: '주소 조회', province: '도도부현', select: '선택해주세요', foundAddress: '조회 주소', detailAddress: '상세 주소', back: '약관동의로 돌아가기', submit: '가입 완료', saving: '저장 중', checking: '로그인 정보를 확인하고 있습니다.', sessionTitle: '가입 정보를 확인하지 못했습니다.', loginBack: '로그인으로 돌아가기',
   },
   ja: {
-    step: '会員登録 3 / 4', title: '会員情報を入力してください。', intro: '初回ログイン時のみ入力します。入力した住所は基本配送先として保存されます。',
-    country: '国・地域', countryHelp: '選択した国の言語と通貨で表示します。配送先は現在、日本国内の住所に対応しています。',
+    step: '会員登録 3 / 4', title: uiText("会員情報を入力してください。"), intro: '初回ログイン時のみ入力します。入力した住所は基本配送先として保存されます。',
+    country: '国・地域', countryHelp: '国と言語は個別に選択します。配送先・決済は日本向けのままです。',
     basic: '基本情報', basicHelp: '受取人の確認に必要な情報を入力してください。', nameKanji: '氏名（漢字）', nameKana: '氏名（カタカナ）', birth: '生年月日', gender: '性別', genders: ['男性', '女性', 'その他'], nickname: 'ニックネーム', telephone: '電話番号', mobile: '携帯電話', referrer: '紹介者ID', referrerPlaceholder: '紹介者がいる場合は入力してください。',
     address: '基本配送先', addressHelp: '日本国内の受取住所を登録してください。', postal: '郵便番号', lookup: '住所検索', province: '都道府県', select: '選択してください', foundAddress: '検索した住所', detailAddress: '番地・建物名', back: '利用規約へ戻る', submit: '登録完了', saving: '保存中', checking: 'ログイン情報を確認しています。', sessionTitle: '登録情報を確認できませんでした。', loginBack: 'ログインへ戻る',
   },
   en: {
     step: 'Sign up 3 / 4', title: 'Complete your profile.', intro: 'You only need to enter this once. This address will be saved as your default delivery address.',
-    country: 'Country or region', countryHelp: 'Language and displayed currency follow this choice. Delivery addresses currently support Japan.',
+    country: 'Country or region', countryHelp: 'Country and language are selected separately. Delivery and checkout remain Japan-based.',
     basic: 'Basic information', basicHelp: 'Enter the information needed to identify the recipient.', nameKanji: 'Name (Kanji)', nameKana: 'Name (Katakana)', birth: 'Date of birth', gender: 'Gender', genders: ['Male', 'Female', 'Other'], nickname: 'Nickname', telephone: 'Telephone', mobile: 'Mobile phone', referrer: 'Referrer ID', referrerPlaceholder: 'Enter it if someone referred you.',
     address: 'Default delivery address', addressHelp: 'Register an address in Japan where you can receive the item.', postal: 'Postal code', lookup: 'Find address', province: 'Prefecture', select: 'Select', foundAddress: 'Address', detailAddress: 'Street and building', back: 'Back to terms', submit: 'Complete sign up', saving: 'Saving', checking: 'Checking your login information.', sessionTitle: 'We could not verify your registration.', loginBack: 'Back to login',
   },
@@ -101,7 +102,7 @@ function RegistrationDetailPage() {
           window.location.replace('/login?reason=registration-expired');
           return;
         }
-        setSessionError('가입 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.');
+        setSessionError(uiText("가입 정보를 확인하지 못했습니다. 잠시 후 다시 시도해주세요."));
       })
       .finally(() => {
         if (active) setCheckingSession(false);
@@ -120,19 +121,19 @@ function RegistrationDetailPage() {
     setErrors([]);
     setAddresses([]);
     if (postalCode.length !== 7) {
-      setAddressMessage('7자리 일본 우편번호를 입력해주세요. 예: 1000005');
+      setAddressMessage(uiText("7자리 일본 우편번호를 입력해주세요. 예: 1000005"));
       return;
     }
     setSearchingAddress(true);
-    setAddressMessage('주소를 조회하고 있습니다.');
+    setAddressMessage(uiText("주소를 조회하고 있습니다."));
     try {
       const results = await searchJapaneseAddress(postalCode);
       setAddresses(results);
-      if (results.length === 0) setAddressMessage('해당 우편번호의 주소를 찾지 못했습니다.');
+      if (results.length === 0) setAddressMessage(uiText("해당 우편번호의 주소를 찾지 못했습니다."));
       else if (results.length === 1) selectAddress(results[0]);
-      else setAddressMessage('주소가 여러 개 검색되었습니다. 알맞은 주소를 선택해주세요.');
+      else setAddressMessage(uiText("주소가 여러 개 검색되었습니다. 알맞은 주소를 선택해주세요."));
     } catch {
-      setAddressMessage('주소 조회에 실패했습니다. 잠시 후 다시 시도해주세요.');
+      setAddressMessage(uiText("주소 조회에 실패했습니다. 잠시 후 다시 시도해주세요."));
     } finally {
       setSearchingAddress(false);
     }
@@ -147,7 +148,7 @@ function RegistrationDetailPage() {
       detailAddress: '',
     }));
     setAddresses([]);
-    setAddressMessage('조회한 주소를 입력했습니다. 나머지 상세 주소를 작성해주세요.');
+    setAddressMessage(uiText("조회한 주소를 입력했습니다. 나머지 상세 주소를 작성해주세요."));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -176,16 +177,16 @@ function RegistrationDetailPage() {
   };
 
   if (checkingSession) {
-    return <div className="auth-loading"><LoaderCircle className="spin" aria-hidden="true" /><span>{copy.checking}</span></div>;
+    return <div className="auth-loading"><LoaderCircle className="spin" aria-hidden="true" /><span>{uiText(copy.checking)}</span></div>;
   }
 
   if (sessionError) {
     return (
       <AuthShell>
         <main className="auth-container oauth-callback-page">
-          <h1>{copy.sessionTitle}</h1>
-          <p className="form-alert" role="alert">{sessionError}</p>
-          <a href="/login">{copy.loginBack}</a>
+          <h1>{uiText(copy.sessionTitle)}</h1>
+          <p className="form-alert" role="alert">{uiText(sessionError)}</p>
+          <a href="/login">{uiText(copy.loginBack)}</a>
         </main>
       </AuthShell>
     );
@@ -195,58 +196,58 @@ function RegistrationDetailPage() {
     <AuthShell step={copy.step}>
       <main className="auth-container additional-layout">
         <header className="additional-heading">
-          <div><p className="auth-kicker">COMPLETE YOUR PROFILE</p><h1>{copy.title}</h1></div>
-          <p>{copy.intro}</p>
+          <div><p className="auth-kicker">COMPLETE YOUR PROFILE</p><h1>{uiText(copy.title)}</h1></div>
+          <p>{uiText(copy.intro)}</p>
         </header>
 
-        <div className="signup-progress" aria-label="가입 진행 단계">
-          <span className="done"><Check size={14} /> Google 인증</span>
+        <div className="signup-progress" aria-label={uiText("가입 진행 단계")}>
+          <span className="done"><Check size={14} /> {uiText(" Google 인증")}</span>
           <i />
-          <span className="done"><Check size={14} /> 약관동의</span>
+          <span className="done"><Check size={14} /> {uiText(" 약관동의")}</span>
           <i />
-          <span className="active">추가정보 입력</span>
+          <span className="active">{uiText("추가정보 입력")}</span>
           <i />
-          <span>가입 완료</span>
+          <span>{uiText("가입 완료")}</span>
         </div>
 
         <form className="additional-form" onSubmit={handleSubmit}>
-          {errors.length > 0 && <div className="form-alert error-list" role="alert">{errors.map((error) => <p key={error}>{error}</p>)}</div>}
+          {errors.length > 0 && <div className="form-alert error-list" role="alert">{errors.map((error) => <p key={uiText(error)}>{uiText(error)}</p>)}</div>}
 
           <section className="form-section" aria-labelledby="personal-title">
-            <div className="form-section-heading"><span><UserRound size={21} /></span><div><h2 id="personal-title">{copy.basic}</h2><p>{copy.basicHelp}</p></div></div>
+            <div className="form-section-heading"><span><UserRound size={21} /></span><div><h2 id="personal-title">{uiText(copy.basic)}</h2><p>{uiText(copy.basicHelp)}</p></div></div>
             <div className="form-grid form-grid-two">
-              <label className="country-preference"><span>{copy.country} <b>*</b></span><select required value={country} onChange={(event) => setCountry(event.target.value as CountryCode)}>{countries.map((code) => <option key={code} value={code}>{new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code}</option>)}</select><small>{copy.countryHelp}</small></label>
-              <label><span>{copy.nameKanji} <b>*</b></span><input required maxLength={100} value={form.nameKanji} onChange={(e) => update('nameKanji', e.target.value)} placeholder="山田 太郎" autoComplete="name" /></label>
-              <label><span>{copy.nameKana} <b>*</b></span><input required maxLength={100} value={form.nameKatakana} onChange={(e) => update('nameKatakana', e.target.value)} placeholder="ヤマダ タロウ" /></label>
-              <label><span>{copy.birth} <b>*</b></span><input required type="date" max={maxBirthDate} value={form.birthDate} onChange={(e) => update('birthDate', e.target.value)} /></label>
-              <fieldset className="gender-field"><legend>{copy.gender} <b>*</b></legend><div className="gender-options">{copy.genders.map((label, index) => { const value = ['남자', '여자', '기타'][index]; return <label key={value} className={form.gender === value ? 'selected' : ''}><input required type="radio" name="gender" value={value} checked={form.gender === value} onChange={(e) => update('gender', e.target.value)} /><span>{label}</span></label>; })}</div></fieldset>
-              <label><span>{copy.nickname} <b>*</b></span><input required maxLength={100} value={form.nickname} onChange={(e) => update('nickname', e.target.value)} placeholder="ZIK:00" /></label>
-              <label><span>{copy.telephone} <b>*</b></span><input required type="tel" maxLength={13} value={form.telephone} onChange={(e) => update('telephone', e.target.value)} onBlur={(e) => update('telephone', formatTelephone(e.target.value))} placeholder="02-123-1234" autoComplete="tel" /></label>
-              <label><span>{copy.mobile} <b>*</b></span><input required type="tel" maxLength={13} value={form.mobilePhone} onChange={(e) => update('mobilePhone', e.target.value)} onBlur={(e) => update('mobilePhone', formatMobilePhone(e.target.value))} placeholder="090-1234-1234" autoComplete="tel-national" /></label>
-              <label><span>{copy.referrer}</span><input maxLength={36} value={form.referrerId} onChange={(e) => update('referrerId', e.target.value)} placeholder={copy.referrerPlaceholder} autoComplete="off" /></label>
+              <label className="country-preference"><span>{uiText(copy.country)} <b>*</b></span><select required value={country} onChange={(event) => setCountry(event.target.value as CountryCode)}>{countries.map((code) => <option key={code} value={code}>{new Intl.DisplayNames([locale], { type: 'region' }).of(code) ?? code}</option>)}</select><small>{uiText(copy.countryHelp)}</small></label>
+              <label><span>{uiText(copy.nameKanji)} <b>*</b></span><input required maxLength={100} value={form.nameKanji} onChange={(e) => update('nameKanji', e.target.value)} placeholder="山田 太郎" autoComplete="name" /></label>
+              <label><span>{uiText(copy.nameKana)} <b>*</b></span><input required maxLength={100} value={form.nameKatakana} onChange={(e) => update('nameKatakana', e.target.value)} placeholder="ヤマダ タロウ" /></label>
+              <label><span>{uiText(copy.birth)} <b>*</b></span><input required type="date" max={maxBirthDate} value={form.birthDate} onChange={(e) => update('birthDate', e.target.value)} /></label>
+              <fieldset className="gender-field"><legend>{uiText(copy.gender)} <b>*</b></legend><div className="gender-options">{copy.genders.map((label, index) => { const value = ['남자', '여자', '기타'][index]; return <label key={value} className={form.gender === value ? 'selected' : ''}><input required type="radio" name="gender" value={value} checked={form.gender === value} onChange={(e) => update('gender', e.target.value)} /><span>{uiText(label)}</span></label>; })}</div></fieldset>
+              <label><span>{uiText(copy.nickname)} <b>*</b></span><input required maxLength={100} value={form.nickname} onChange={(e) => update('nickname', e.target.value)} placeholder="ZIK:00" /></label>
+              <label><span>{uiText(copy.telephone)} <b>*</b></span><input required type="tel" maxLength={13} value={form.telephone} onChange={(e) => update('telephone', e.target.value)} onBlur={(e) => update('telephone', formatTelephone(e.target.value))} placeholder="02-123-1234" autoComplete="tel" /></label>
+              <label><span>{uiText(copy.mobile)} <b>*</b></span><input required type="tel" maxLength={13} value={form.mobilePhone} onChange={(e) => update('mobilePhone', e.target.value)} onBlur={(e) => update('mobilePhone', formatMobilePhone(e.target.value))} placeholder="090-1234-1234" autoComplete="tel-national" /></label>
+              <label><span>{uiText(copy.referrer)}</span><input maxLength={36} value={form.referrerId} onChange={(e) => update('referrerId', e.target.value)} placeholder={copy.referrerPlaceholder} autoComplete="off" /></label>
             </div>
           </section>
 
           <section className="form-section" aria-labelledby="address-title">
-            <div className="form-section-heading"><span><MapPin size={21} /></span><div><h2 id="address-title">{copy.address}</h2><p>{copy.addressHelp}</p></div></div>
+            <div className="form-section-heading"><span><MapPin size={21} /></span><div><h2 id="address-title">{uiText(copy.address)}</h2><p>{uiText(copy.addressHelp)}</p></div></div>
             <div className="address-fields">
               <div className="postal-search-row">
-                <label><span>{copy.postal} <b>*</b></span><input required value={form.zipCode} onChange={(e) => { update('zipCode', e.target.value); update('baseAddress', ''); }} placeholder="100-0005" inputMode="numeric" /></label>
-                <button type="button" onClick={handleAddressSearch} disabled={searchingAddress}>{searchingAddress ? <LoaderCircle className="spin" size={18} /> : <Search size={18} />} {copy.lookup}</button>
+                <label><span>{uiText(copy.postal)} <b>*</b></span><input required value={form.zipCode} onChange={(e) => { update('zipCode', e.target.value); update('baseAddress', ''); }} placeholder="100-0005" inputMode="numeric" /></label>
+                <button type="button" onClick={handleAddressSearch} disabled={searchingAddress}>{searchingAddress ? <LoaderCircle className="spin" size={18} /> : <Search size={18} />} {uiText(copy.lookup)}</button>
               </div>
-              {addressMessage && <p className="address-message" aria-live="polite">{addressMessage}</p>}
+              {addressMessage && <p className="address-message" aria-live="polite">{uiText(addressMessage)}</p>}
               {addresses.length > 0 && <div className="address-result-list">{addresses.map((address) => <button type="button" key={`${address.zipCode}-${address.detailAddress}`} onClick={() => selectAddress(address)}><MapPin size={17} /><span><strong>{address.zipCode}</strong>{address.province} {address.detailAddress}</span><ChevronRight size={17} /></button>)}</div>}
               <div className="form-grid">
-                <label><span>{copy.province} <b>*</b></span><select required value={form.province} onChange={(e) => update('province', e.target.value)}><option value="">{copy.select}</option>{prefectures.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>
-                <label><span>{copy.foundAddress} <b>*</b></span><input required readOnly value={form.baseAddress} placeholder={copy.lookup} /></label>
+                <label><span>{copy.province} <b>*</b></span><select required value={form.province} onChange={(e) => update('province', e.target.value)}><option value="">{uiText(copy.select)}</option>{prefectures.map((item) => <option value={item} key={item}>{uiText(item)}</option>)}</select></label>
+                <label><span>{uiText(copy.foundAddress)} <b>*</b></span><input required readOnly value={form.baseAddress} placeholder={copy.lookup} /></label>
                 <label><span>{copy.detailAddress} <b>*</b></span><input required maxLength={150} value={form.detailAddress} onChange={(e) => update('detailAddress', e.target.value)} placeholder="1-2-3 ○○マンション 101号室" autoComplete="street-address" /></label>
               </div>
             </div>
           </section>
 
           <div className="form-submit-row">
-            <a className="detail-back-button" href="/login/terms"><ArrowLeft size={18} /> {copy.back}</a>
-            <button className="complete-button" type="submit" disabled={submitting}>{submitting ? <><LoaderCircle className="spin" size={19} /> {copy.saving}</> : <>{copy.submit} <ChevronRight size={20} /></>}</button>
+            <a className="detail-back-button" href="/login/terms"><ArrowLeft size={18} /> {uiText(copy.back)}</a>
+            <button className="complete-button" type="submit" disabled={submitting}>{submitting ? <><LoaderCircle className="spin" size={19} /> {uiText(copy.saving)}</> : <>{uiText(copy.submit)} <ChevronRight size={20} /></>}</button>
           </div>
         </form>
       </main>

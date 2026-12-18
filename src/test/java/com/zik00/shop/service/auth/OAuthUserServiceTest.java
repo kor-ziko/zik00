@@ -9,6 +9,12 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import static org.assertj.core.api.Assertions.*;
 
 class OAuthUserServiceTest {
+ @org.junit.jupiter.api.Test void microsoftUsesGraphMailAndDiscordRequiresVerifiedEmail(){
+  var microsoft=new org.springframework.security.oauth2.core.user.DefaultOAuth2User(java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("USER")),java.util.Map.of("id","stable-id","mail","member@example.com"),"id");
+  org.assertj.core.api.Assertions.assertThat(new OAuthUserService().normalize(OAuthProvider.MICROSOFT,microsoft).getAttribute("email").toString()).isEqualTo("member@example.com");
+  var discord=new org.springframework.security.oauth2.core.user.DefaultOAuth2User(microsoft.getAuthorities(),java.util.Map.of("id","stable-id","email","member@example.com","verified",false),"id");
+  org.assertj.core.api.Assertions.assertThatThrownBy(()->new OAuthUserService().normalize(OAuthProvider.DISCORD,discord)).isInstanceOf(org.springframework.security.oauth2.core.OAuth2AuthenticationException.class);
+ }
     private DefaultOAuth2User wrapped(Map<String,Object> attributes){return new DefaultOAuth2User(List.of(new SimpleGrantedAuthority("ROLE_USER")),attributes,"response");}
     @Test void naverUsesNestedStableIdAndEmailWithoutCollectingUnneededProfileFields(){
         var raw=wrapped(Map.of("resultcode","00","response",Map.of("id","stable-id","email","test@example.com","mobile","PRIVATE")));

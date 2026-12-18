@@ -1,17 +1,14 @@
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { activeCheckoutMarket } from './marketPolicy';
+import {setUiLocale} from './i18n/text';
 
 export type Locale = 'ko' | 'ja' | 'en';
-export type CountryCode = 'JP' | 'KR' | 'US' | 'GB' | 'CA' | 'AU' | 'NZ' | 'SG' | 'DE' | 'FR' | 'IT' | 'ES' | 'CN' | 'HK' | 'TH' | 'PH' | 'MY' | 'CH';
+export type CountryCode = 'JP' | 'KR' | 'US' | 'GB' | 'CA' | 'AU' | 'NZ' | 'SG' | 'DE' | 'FR' | 'IT' | 'ES' | 'CN' | 'HK' | 'TH' | 'PH' | 'MY' | 'CH' | 'TW' | 'ID';
 export type DisplayCurrency = 'JPY' | 'KRW' | 'USD' | 'GBP' | 'CAD' | 'AUD' | 'NZD' | 'SGD' | 'EUR' | 'CNY' | 'HKD' | 'THB' | 'PHP' | 'MYR' | 'CHF';
 
-export const countries: CountryCode[] = ['JP', 'KR', 'US', 'GB', 'CA', 'AU', 'NZ', 'SG', 'DE', 'FR', 'IT', 'ES', 'CN', 'HK', 'TH', 'PH', 'MY', 'CH'];
+export const countries: CountryCode[] = ['JP', 'KR', 'US', 'GB', 'CA', 'AU', 'NZ', 'SG', 'DE', 'FR', 'IT', 'ES', 'CN', 'HK', 'TH', 'PH', 'MY', 'CH', 'TW', 'ID'];
 
-const currencies: Record<CountryCode, DisplayCurrency> = {
-  JP: 'JPY', KR: 'KRW', US: 'USD', GB: 'GBP', CA: 'CAD', AU: 'AUD', NZ: 'NZD', SG: 'SGD',
-  DE: 'EUR', FR: 'EUR', IT: 'EUR', ES: 'EUR', CN: 'CNY', HK: 'HKD', TH: 'THB', PH: 'PHP', MY: 'MYR', CH: 'CHF',
-};
 
-const localeForCountry = (country: CountryCode): Locale => country === 'KR' ? 'ko' : country === 'JP' ? 'ja' : 'en';
 
 type LocaleCopy = {
   header: {
@@ -262,23 +259,23 @@ function initialCountry(): CountryCode {
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>(initialLocale);
+  setUiLocale(locale);
   const [country, setCountryState] = useState<CountryCode>(initialCountry);
+  const countryChosen = useRef(false);
 
   useEffect(() => {
     let active = true;
     let hasSavedCountry = false;
-    let hasSavedLocale = false;
     try {
       hasSavedCountry = Boolean(window.localStorage.getItem(COUNTRY_STORAGE_KEY));
-      hasSavedLocale = Boolean(window.localStorage.getItem(LOCALE_STORAGE_KEY));
     } catch { /* Use browser and server defaults. */ }
     if (hasSavedCountry) return undefined;
     fetch('/api/client-context', { headers: { Accept: 'application/json' } })
       .then((response) => response.ok ? response.json() : Promise.reject())
       .then((context: { countryCode: CountryCode; suggestedLocale: Locale }) => {
-        if (!active || !countries.includes(context.countryCode)) return;
+        if (!active || countryChosen.current || !countries.includes(context.countryCode)) return;
         setCountryState(context.countryCode);
-        if (!hasSavedLocale) setLocaleState(context.suggestedLocale);
+        // Region detection must not override the independently selected language.
       })
       .catch(() => undefined);
     return () => { active = false; };
@@ -286,6 +283,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.title = locale==='ko'?'KOREA FIND. | 한국 상품을 일본까지':locale==='ja'?'KOREA FIND. | 韓国の商品を日本へ':'KOREA FIND. | Korean products delivered to Japan';
     try {
       window.localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
@@ -299,14 +297,14 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   }, [country]);
 
   const setCountry = (nextCountry: CountryCode) => {
+    countryChosen.current = true;
     setCountryState(nextCountry);
-    setLocaleState(localeForCountry(nextCountry));
   };
 
   const value = useMemo(() => ({
     locale,
     country,
-    currency: currencies[country],
+    currency: activeCheckoutMarket.currency as DisplayCurrency,
     copy: copies[locale],
     setLocale: setLocaleState,
     setCountry,

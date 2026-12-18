@@ -1,5 +1,7 @@
+import {uiText} from "../i18n/text";
 import { fetchAuthenticated, getCsrfToken } from './auth';
 import { ShoppingAuthRequiredError } from './shopping';
+import { activeCheckoutMarket } from '../marketPolicy';
 
 export type PaymentItem = {
   cartItemId: number;
@@ -20,10 +22,10 @@ export type PaymentMethod = {
 };
 
 export const defaultPaymentMethods: PaymentMethod[] = [
-  { code: 'P000', label: '신용·체크카드', description: 'Visa, Mastercard, JCB 등' },
-  { code: 'P354', label: 'PayPay', description: 'PayPay 앱 또는 계정으로 결제' },
-  { code: 'P001', label: 'PayPal', description: 'PayPal 계정으로 결제' },
-  { code: 'P198', label: 'Apple Pay', description: 'Apple Pay로 결제' },
+  { code: 'P000', label: uiText("신용·체크카드"), description: uiText("Visa, Mastercard, JCB 등") },
+  { code: 'P354', label: 'PayPay', description: uiText("PayPay 앱 또는 계정으로 결제") },
+  { code: 'P001', label: 'PayPal', description: uiText("PayPal 계정으로 결제") },
+  { code: 'P198', label: 'Apple Pay', description: uiText("Apple Pay로 결제") },
 ];
 
 export type PaymentPrepareResponse = {
@@ -63,9 +65,9 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
       body: JSON.stringify(body),
     });
   } catch {
-    throw new Error('결제 서버에 연결할 수 없습니다. 백엔드와 Redis 실행 상태를 확인해 주세요.');
+    throw new Error(uiText("결제 서버에 연결할 수 없습니다. 백엔드와 Redis 실행 상태를 확인해 주세요."));
   }
-  if (response.status === 401) throw new ShoppingAuthRequiredError('로그인이 필요합니다.');
+  if (response.status === 401) throw new ShoppingAuthRequiredError(uiText("로그인이 필요합니다."));
   if (!response.ok) {
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json') && !contentType.includes('application/problem+json')) {
@@ -98,11 +100,11 @@ type PaymentPrepareWireResponse = Omit<PaymentPrepareResponse, 'paymentMethods'>
 
 export async function preparePayment(cartItemIds: number[], deliveryAddressId: number) {
   const response = await postJson<PaymentPrepareWireResponse>(
-    '/api/payment/prepare', { cartItemIds, deliveryAddressId },
+    '/api/payment/prepare', { cartItemIds, deliveryAddressId, countryCode: activeCheckoutMarket.countryCode },
   );
   return {
     ...response,
-    paymentMethods: response.paymentMethods?.length ? response.paymentMethods : defaultPaymentMethods,
+    paymentMethods: response.paymentMethods ?? defaultPaymentMethods,
   } satisfies PaymentPrepareResponse;
 }
 

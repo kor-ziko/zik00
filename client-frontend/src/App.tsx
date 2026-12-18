@@ -1,15 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import HeroCarousel from './components/home/HeroCarousel';
-import ProductSection from './components/home/ProductSection';
-import ServiceStrip from './components/home/ServiceStrip';
-import HomePopup from './components/home/HomePopup';
-import RecommendedSites from './components/home/RecommendedSites';
-import QuickMenu from './components/layout/QuickMenu';
-import SiteFooter from './components/layout/SiteFooter';
-import SiteHeader from './components/layout/SiteHeader';
 import ErrorPage from './components/error/ErrorPage';
 import kreamFeaturedProduct from './generated/kreamFeaturedProduct.json';
 import KoreaFindApp from './discovery/KoreaFindApp';
+import {useLocale} from './locale';
 const FulfillmentAccountPage=lazy(()=>import('./discovery/FulfillmentAccountPage'));
 
 const LoginPage = lazy(() => import('./components/auth/LoginPage'));
@@ -21,7 +14,6 @@ const ProductDetailPage = lazy(() => import('./components/product/ProductDetailP
 const ServiceIntroPage = lazy(() => import('./components/service_intro/ServiceIntroPage'));
 const NoticePage = lazy(() => import('./components/notice/NoticePage'));
 const ReviewPage = lazy(() => import('./components/review/ReviewPage'));
-const WishlistPage = lazy(() => import('./components/wishlist/WishlistPage'));
 const CartPage = lazy(() => import('./components/cart/CartPage'));
 const PrecautionPage = lazy(() => import('./components/precaution/PrecautionPage'));
 const CheckoutPage = lazy(() => import('./components/payment/CheckoutPage'));
@@ -47,6 +39,7 @@ function PageLoader() {
 }
 
 function App() {
+  useLocale();
   const [path, setPath] = useState(() => window.location.pathname.replace(/\/+$/, '') || '/');
 
   useEffect(() => {
@@ -80,9 +73,6 @@ function App() {
   if (path === '/reviews') {
     return <Suspense fallback={<PageLoader />}><ReviewPage /></Suspense>;
   }
-  if (path === '/wishlist') {
-    return <Suspense fallback={<PageLoader />}><WishlistPage /></Suspense>;
-  }
   if (path === '/cart') {
     return <Suspense fallback={<PageLoader />}><CartPage /></Suspense>;
   }
@@ -100,29 +90,7 @@ function App() {
     return <Suspense fallback={<PageLoader />}><NoticePage noticeId={noticeMatch ? Number(noticeMatch[1]) : undefined} /></Suspense>;
   }
   if (path === '/error') return <ErrorPage />;
-  if (path !== '/') return <ErrorPage status={404} />;
-
-  return (
-    <div className="app-shell">
-      <SiteHeader />
-
-      <main id="top">
-        <HeroCarousel />
-
-        <div className="content-layout header-inner">
-          <div className="main-content">
-            <ServiceStrip />
-            <ProductSection />
-            <RecommendedSites />
-          </div>
-          <QuickMenu />
-        </div>
-      </main>
-
-      <SiteFooter />
-      <HomePopup />
-    </div>
-  );
+  return <ErrorPage status={404} />;
 }
 
 export default App;

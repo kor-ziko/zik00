@@ -16,12 +16,12 @@ public class RuntimeOAuthRegistrations implements BeanPostProcessor {
   private final ClientRegistrationRepository original;private final ObjectProvider<RuntimeIntegrationSettings> settings;
   public Repository(ClientRegistrationRepository original,ObjectProvider<RuntimeIntegrationSettings> settings){this.original=original;this.settings=settings;}
   @Override public ClientRegistration findByRegistrationId(String id){
-   var base=original.findByRegistrationId(id);if(base==null||!Set.of("google","kakao","naver","line").contains(id))return base;
-   var config=settings.getObject();String defaultEnabled=Set.of("naver","line").contains(id)&&"disabled".equals(base.getClientId())?"false":"true";
+   var base=original.findByRegistrationId(id);if(!com.zik00.shop.service.integrations.SocialLoginCatalog.ids().contains(id))return base;if(base==null)base=com.zik00.shop.service.integrations.SocialLoginCatalog.base(id);if(base==null)return null;
+   var config=settings.getObject();String defaultEnabled="disabled".equals(base.getClientId())?"false":"true";
    if(!Boolean.parseBoolean(config.value(id+"Enabled",defaultEnabled)))return null;
    String client=config.value(id+"ClientId",base.getClientId()),secret=config.value(id+"ClientSecret",base.getClientSecret()),redirect=config.value(id+"RedirectUri",base.getRedirectUri());if(client.isBlank()||secret.isBlank()||redirect.isBlank()||"disabled".equals(client)||"disabled".equals(secret))return null;
    var builder=ClientRegistration.withClientRegistration(base).clientId(client).clientSecret(secret).redirectUri(redirect);if(id.equals("line"))builder.issuerUri("https://access.line.me");return builder.build();
   }
-  @Override public Iterator<ClientRegistration> iterator(){var list=new ArrayList<ClientRegistration>();if(original instanceof Iterable<?> iterable)for(var item:iterable)if(item instanceof ClientRegistration registration){var current=findByRegistrationId(registration.getRegistrationId());if(current!=null)list.add(current);}return list.iterator();}
+  @Override public Iterator<ClientRegistration> iterator(){var list=new ArrayList<ClientRegistration>();for(String id:com.zik00.shop.service.integrations.SocialLoginCatalog.ids()){var current=findByRegistrationId(id);if(current!=null)list.add(current);}return list.iterator();}
  }
 }

@@ -96,6 +96,7 @@ public class SecurityConfig {
                                 "/login", "/oauth2/**", "/login/oauth2/**",
                                 "/api/japan-postal-codes",
                                 "/api/client-context",
+                                "/api/country-services/**",
                                 "/api/product-images/proxy",
                                 "/api/products/**",                                "/api/service-intro",
                                 "/api/homepage-content",
